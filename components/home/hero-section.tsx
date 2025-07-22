@@ -258,14 +258,17 @@ export default function HeroSection() {
                     {isLoading ? (
                       <Skeleton className="w-full h-full" />
                     ) : (
-                      <div className="relative bg-gradient-to-br from-primary/20 to-secondary/20 flex items-center justify-center h-full">
-                        <Button variant="secondary" size="icon" className="rounded-full w-12 h-12">
-                          <Video className="h-6 w-6" />
-                        </Button>
-                        <div className="absolute top-2 right-2 bg-black/50 text-white text-xs px-2 py-1 rounded">
-                          2:30
-                        </div>
-                      </div>
+                      <iframe
+                        width="100%"
+                        height="100%"
+                        src="https://www.youtube.com/embed/voiRm3WSHi8?si=Z14ozIu7theDONrN&autoplay=1"
+                        title="YouTube video player"
+                        frameBorder="0"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                        referrerPolicy="strict-origin-when-cross-origin"
+                        allowFullScreen
+                        className="rounded-lg w-full h-full"
+                      ></iframe>
                     )}
                   </AspectRatio>
                 </div>
