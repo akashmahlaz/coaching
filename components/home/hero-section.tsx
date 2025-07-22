@@ -1,11 +1,38 @@
+"use client"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
-import { Search, Play, Star, Users, Award, Clock, TrendingUp, CheckCircle } from "lucide-react"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { Skeleton } from "@/components/ui/skeleton"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
+import { AnimatedCounter } from "@/components/ui/animated-counter"
+import { FloatingActionButton } from "@/components/ui/floating-action-button"
+import { AspectRatio } from "@/components/ui/aspect-ratio"
+import { Progress } from "@/components/ui/progress"
+import { Separator } from "@/components/ui/separator"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { useState, useEffect } from "react"
+import { Search, Play, Star, Users, Award, Clock, TrendingUp, CheckCircle, Video, MessageCircle } from "lucide-react"
 
 export default function HeroSection() {
+  const [isLoading, setIsLoading] = useState(true)
+  const [registrationProgress, setRegistrationProgress] = useState(33)
+
+  useEffect(() => {
+    const timer = setTimeout(() => setIsLoading(false), 2000)
+    return () => clearTimeout(timer)
+  }, [])
+
+  const recentUsers = [
+    { name: "Sarah J.", image: "https://images.unsplash.com/photo-1494790108755-2616b612b786?w=40&h=40&fit=crop&crop=face" },
+    { name: "Mike R.", image: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=40&h=40&fit=crop&crop=face" },
+    { name: "Emily C.", image: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=40&h=40&fit=crop&crop=face" },
+    { name: "David L.", image: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=40&h=40&fit=crop&crop=face" },
+  ]
+
   return (
+    <TooltipProvider>
     <section className="relative overflow-hidden bg-gradient-to-br from-primary/5 via-background to-secondary/5 dark:from-primary/10 dark:via-background dark:to-secondary/10">
       {/* Enhanced Background Pattern */}
       <div className="absolute inset-0 bg-grid-black/[0.02] dark:bg-grid-white/[0.02] bg-[size:50px_50px]" />
@@ -92,90 +119,220 @@ export default function HeroSection() {
               </Button>
             </div>
 
-            {/* Enhanced Stats */}
+            {/* Enhanced Stats with Animated Counters & Tooltips */}
             <div className="grid grid-cols-3 gap-4 sm:gap-6 pt-6 sm:pt-8 border-t">
               <div className="text-center group hover:scale-105 transition-transform cursor-pointer">
-                <div className="text-xl sm:text-2xl font-bold text-primary flex items-center justify-center">
-                  50K+
-                  <TrendingUp className="h-3 sm:h-4 w-3 sm:w-4 ml-1 text-green-500" />
-                </div>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <div className="text-xl sm:text-2xl font-bold text-primary flex items-center justify-center">
+                      {isLoading ? (
+                        <Skeleton className="h-8 w-16" />
+                      ) : (
+                        <>
+                          <AnimatedCounter end={50000} suffix="+" />
+                          <TrendingUp className="h-3 sm:h-4 w-3 sm:w-4 ml-1 text-green-500" />
+                        </>
+                      )}
+                    </div>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>Total students successfully coached this year</p>
+                  </TooltipContent>
+                </Tooltip>
                 <div className="text-xs sm:text-sm text-muted-foreground">Students Taught</div>
               </div>
+              
               <div className="text-center group hover:scale-105 transition-transform cursor-pointer">
-                <div className="text-xl sm:text-2xl font-bold text-primary">10K+</div>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <div className="text-xl sm:text-2xl font-bold text-primary flex items-center justify-center">
+                      {isLoading ? (
+                        <Skeleton className="h-8 w-12" />
+                      ) : (
+                        <>
+                          <AnimatedCounter end={500} suffix="+" />
+                          <Award className="h-3 sm:h-4 w-3 sm:w-4 ml-1 text-orange-500" />
+                        </>
+                      )}
+                    </div>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>Verified expert coaches across all subjects</p>
+                  </TooltipContent>
+                </Tooltip>
                 <div className="text-xs sm:text-sm text-muted-foreground">Expert Coaches</div>
               </div>
+              
               <div className="text-center group hover:scale-105 transition-transform cursor-pointer">
-                <div className="text-xl sm:text-2xl font-bold text-primary flex items-center justify-center">
-                  4.9★
-                  <Star className="h-3 sm:h-4 w-3 sm:w-4 ml-1 fill-yellow-400 text-yellow-400" />
-                </div>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <div className="text-xl sm:text-2xl font-bold text-primary flex items-center justify-center">
+                      {isLoading ? (
+                        <Skeleton className="h-8 w-16" />
+                      ) : (
+                        <>
+                          4.9
+                          <Star className="h-3 sm:h-4 w-3 sm:w-4 ml-1 fill-yellow-400 text-yellow-400" />
+                        </>
+                      )}
+                    </div>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>Average rating from 10,000+ reviews</p>
+                  </TooltipContent>
+                </Tooltip>
                 <div className="text-xs sm:text-sm text-muted-foreground">Average Rating</div>
+              </div>
+            </div>
+
+            <Separator className="my-6" />
+
+            {/* Recent Users with Avatars */}
+            <div className="space-y-4">
+              <div className="flex items-center justify-center lg:justify-start space-x-3">
+                <div className="flex -space-x-2">
+                  {recentUsers.map((user, index) => (
+                    <Tooltip key={index}>
+                      <TooltipTrigger asChild>
+                        <Avatar className="w-8 h-8 border-2 border-background hover:scale-110 transition-transform cursor-pointer">
+                          <AvatarImage src={user.image} alt={user.name} />
+                          <AvatarFallback>{user.name.split(' ').map(n => n[0]).join('')}</AvatarFallback>
+                        </Avatar>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p>{user.name} joined recently</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  ))}
+                </div>
+                <span className="text-sm text-muted-foreground">
+                  +200 students joined this week
+                </span>
+              </div>
+
+              {/* Progress Bar for Registration */}
+              <div className="space-y-2">
+                <div className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">Complete your profile</span>
+                  <span className="text-primary font-medium">{registrationProgress}%</span>
+                </div>
+                <Progress value={registrationProgress} className="h-2" />
               </div>
             </div>
           </div>
 
-          {/* Right Content - Enhanced */}
+          {/* Right Content - Enhanced with Multiple Components */}
           <div className="relative mt-8 lg:mt-0">
-            <div className="relative bg-gradient-to-br from-primary/10 via-primary/5 to-secondary/10 dark:from-primary/20 dark:via-primary/10 dark:to-secondary/20 rounded-2xl p-6 sm:p-8 h-[400px] sm:h-[500px] lg:h-[600px] flex items-center justify-center border border-primary/10 dark:border-primary/20">
-              {/* Main Feature Card */}
-              <div className="text-center space-y-4 sm:space-y-6">
-                <div className="bg-background dark:bg-background/95 rounded-xl p-4 sm:p-6 shadow-xl border border-border dark:border-border/50 hover:shadow-2xl transition-shadow max-w-sm mx-auto">
-                  <div className="flex items-center space-x-3 sm:space-x-4 mb-3 sm:mb-4">
-                    <div className="w-10 sm:w-12 h-10 sm:h-12 bg-gradient-to-r from-primary/20 to-primary/10 rounded-full flex items-center justify-center">
-                      <Award className="h-5 sm:h-6 w-5 sm:w-6 text-primary" />
-                    </div>
-                    <div className="text-left">
-                      <h3 className="font-semibold text-sm sm:text-base">Sarah Johnson</h3>
-                      <p className="text-xs sm:text-sm text-muted-foreground">Math Tutor</p>
-                    </div>
-                    <div className="flex items-center space-x-1 ml-auto">
-                      <Star className="h-3 sm:h-4 w-3 sm:w-4 fill-yellow-400 text-yellow-400" />
-                      <span className="text-xs sm:text-sm font-medium">4.9</span>
-                    </div>
+            {/* Featured Coach Card */}
+            <Card className="bg-background/80 dark:bg-background/90 backdrop-blur-sm border-border/50 shadow-2xl hover:shadow-3xl transition-all transform hover:scale-105">
+              <CardHeader className="space-y-4">
+                <div className="flex items-start space-x-4">
+                  <div className="relative">
+                    {isLoading ? (
+                      <Skeleton className="w-16 h-16 rounded-full" />
+                    ) : (
+                      <Avatar className="w-16 h-16 border-2 border-primary/20">
+                        <AvatarImage src="https://images.unsplash.com/photo-1494790108755-2616b612b786?w=100&h=100&fit=crop&crop=face" alt="Sarah Johnson" />
+                        <AvatarFallback>SJ</AvatarFallback>
+                      </Avatar>
+                    )}
+                    <div className="absolute -bottom-1 -right-1 w-4 h-4 bg-green-500 rounded-full border-2 border-background animate-pulse"></div>
                   </div>
-                  <p className="text-xs sm:text-sm text-muted-foreground mb-3 sm:mb-4">
-                    "Helped 500+ students improve their math grades by an average of 2 letter grades"
-                  </p>
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center space-x-1">
-                      <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
-                      <Clock className="h-3 sm:h-4 w-3 sm:w-4 text-muted-foreground" />
-                      <span className="text-xs sm:text-sm">Available Now</span>
+                  <div className="flex-1">
+                    <CardTitle className="text-lg">{isLoading ? <Skeleton className="h-5 w-32" /> : "Sarah Johnson"}</CardTitle>
+                    <CardDescription>{isLoading ? <Skeleton className="h-4 w-20" /> : "Math Expert • 5 years exp"}</CardDescription>
+                    <div className="flex items-center space-x-1 mt-2">
+                      <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />
+                      <span className="text-sm font-medium">4.9</span>
+                      <span className="text-xs text-muted-foreground">(500+ reviews)</span>
                     </div>
-                    <Button size="sm" className="bg-gradient-to-r from-primary to-primary/80 text-xs sm:text-sm px-3 sm:px-4 h-8 sm:h-9">Book Session</Button>
                   </div>
                 </div>
-                
-                <p className="text-xs sm:text-sm text-muted-foreground">
-                  Join thousands of students achieving their goals
-                </p>
-              </div>
-
-              {/* Enhanced Floating Elements */}
-              <div className="absolute top-2 sm:top-4 right-2 sm:right-4 bg-gradient-to-r from-primary to-primary/80 text-primary-foreground rounded-lg p-2 sm:p-3 shadow-lg animate-pulse">
-                <div className="text-sm sm:text-lg font-bold">Live</div>
-                <div className="text-xs">200+ coaching now</div>
-              </div>
+              </CardHeader>
               
-              <div className="absolute bottom-2 sm:bottom-4 left-2 sm:left-4 bg-background rounded-lg p-2 sm:p-3 shadow-lg border hover:shadow-xl transition-shadow">
-                <div className="flex items-center space-x-2">
-                  <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
-                  <span className="text-xs sm:text-sm font-medium">1,234 students online</span>
+              <CardContent className="space-y-4">
+                {/* Video Preview with AspectRatio */}
+                <div className="space-y-2">
+                  <h4 className="text-sm font-medium">Introduction Video</h4>
+                  <AspectRatio ratio={16 / 9} className="bg-muted rounded-lg overflow-hidden">
+                    {isLoading ? (
+                      <Skeleton className="w-full h-full" />
+                    ) : (
+                      <div className="relative bg-gradient-to-br from-primary/20 to-secondary/20 flex items-center justify-center h-full">
+                        <Button variant="secondary" size="icon" className="rounded-full w-12 h-12">
+                          <Video className="h-6 w-6" />
+                        </Button>
+                        <div className="absolute top-2 right-2 bg-black/50 text-white text-xs px-2 py-1 rounded">
+                          2:30
+                        </div>
+                      </div>
+                    )}
+                  </AspectRatio>
                 </div>
-              </div>
 
-              {/* New floating success indicator */}
-              <div className="absolute top-1/2 left-2 sm:left-4 bg-green-50 dark:bg-green-950/50 border border-green-200 dark:border-green-800 rounded-lg p-2 sm:p-3 shadow-lg">
-                <div className="flex items-center space-x-2">
-                  <CheckCircle className="h-3 sm:h-4 w-3 sm:w-4 text-green-500" />
-                  <span className="text-xs sm:text-sm font-medium text-green-700 dark:text-green-300">98% Success Rate</span>
+                <Separator />
+
+                {/* Skill Progress */}
+                <div className="space-y-3">
+                  <h4 className="text-sm font-medium">Specializations</h4>
+                  <div className="space-y-2">
+                    <div className="flex justify-between text-xs">
+                      <span>Algebra</span>
+                      <span>95%</span>
+                    </div>
+                    <Progress value={95} className="h-2" />
+                  </div>
+                  <div className="space-y-2">
+                    <div className="flex justify-between text-xs">
+                      <span>Calculus</span>
+                      <span>88%</span>
+                    </div>
+                    <Progress value={88} className="h-2" />
+                  </div>
                 </div>
+
+                <Separator />
+
+                {/* Action Buttons */}
+                <div className="flex gap-2">
+                  <Button className="flex-1">
+                    <MessageCircle className="mr-2 h-4 w-4" />
+                    Message
+                  </Button>
+                  <Button variant="outline" className="flex-1">
+                    Book Session
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Enhanced Floating Elements */}
+            <div className="absolute top-2 sm:top-4 right-2 sm:right-4 bg-gradient-to-r from-primary to-primary/80 text-primary-foreground rounded-lg p-2 sm:p-3 shadow-lg animate-pulse">
+              <div className="text-sm sm:text-lg font-bold">Live</div>
+              <div className="text-xs">200+ coaching now</div>
+            </div>
+            
+            <div className="absolute bottom-2 sm:bottom-4 left-2 sm:left-4 bg-background rounded-lg p-2 sm:p-3 shadow-lg border hover:shadow-xl transition-shadow">
+              <div className="flex items-center space-x-2">
+                <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                <span className="text-xs sm:text-sm font-medium">1,234 students online</span>
               </div>
             </div>
+
+            {/* New floating success indicator */}
+            <div className="absolute top-1/2 left-2 sm:left-4 bg-green-50 dark:bg-green-950/50 border border-green-200 dark:border-green-800 rounded-lg p-2 sm:p-3 shadow-lg">
+              <div className="flex items-center space-x-2">
+                <CheckCircle className="h-3 sm:h-4 w-3 sm:w-4 text-green-500" />
+                <span className="text-xs sm:text-sm font-medium text-green-700 dark:text-green-300">98% Success Rate</span>
+              </div>
+            </div>
+
+            {/* Floating Action Button */}
+            <FloatingActionButton />
           </div>
         </div>
       </div>
     </section>
+    </TooltipProvider>
   )
 }
