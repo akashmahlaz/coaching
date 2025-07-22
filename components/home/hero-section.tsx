@@ -239,8 +239,8 @@ export default function HeroSection() {
                     <div className="absolute -bottom-1 -right-1 w-4 h-4 bg-green-500 rounded-full border-2 border-background animate-pulse"></div>
                   </div>
                   <div className="flex-1">
-                    <CardTitle className="text-lg">{isLoading ? <Skeleton className="h-5 w-32" /> : "Sarah Johnson"}</CardTitle>
-                    <CardDescription>{isLoading ? <Skeleton className="h-4 w-20" /> : "Math Expert • 5 years exp"}</CardDescription>
+                    <CardTitle className="text-lg">{isLoading ? <Skeleton className="h-5 w-32" /> : "Khan Sir"}</CardTitle>
+                    <CardDescription>{isLoading ? <Skeleton className="h-4 w-20" /> : "UPSC Expert • 25 years exp"}</CardDescription>
                     <div className="flex items-center space-x-1 mt-2">
                       <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />
                       <span className="text-sm font-medium">4.9</span>
