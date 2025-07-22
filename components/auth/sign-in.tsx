@@ -2,7 +2,8 @@
 "use client"
 
 import { signIn } from "next-auth/react"
+import { Button } from "../ui/button"
  
 export default function SignIn() {
-  return <button className="bg-blue-500 text-white p-2 rounded" onClick={() => signIn("google")}>Sign in with Google</button>
+  return <Button onClick={() => signIn("google")}>Sign in with Google</Button>
 }
