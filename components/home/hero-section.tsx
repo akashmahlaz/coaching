@@ -29,6 +29,7 @@ export default function HeroSection() {
     { name: "Mike R.", image: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=40&h=40&fit=crop&crop=face" },
     { name: "Emily C.", image: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=40&h=40&fit=crop&crop=face" },
     { name: "David L.", image: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=40&h=40&fit=crop&crop=face" },
+
   ]
 
   return (
@@ -107,14 +108,14 @@ export default function HeroSection() {
               <Button asChild size="lg" className="h-12 sm:h-14 px-6 sm:px-8 text-sm sm:text-base bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 shadow-lg hover:shadow-xl transition-all">
                 <Link href="/coaches">
                   <Users className="mr-2 h-4 sm:h-5 w-4 sm:w-5" />
-                  Browse All Coaches
+                  Enroll Now
                 </Link>
               </Button>
               
               <Button asChild variant="outline" size="lg" className="h-12 sm:h-14 px-6 sm:px-8 text-sm sm:text-base border-2 hover:bg-primary/5 hover:border-primary/30 transition-colors">
                 <Link href="/how-it-works">
                   <Play className="mr-2 h-4 sm:h-5 w-4 sm:w-5" />
-                  How It Works
+                  Course Curriculum
                 </Link>
               </Button>
             </div>
@@ -194,7 +195,7 @@ export default function HeroSection() {
                   {recentUsers.map((user, index) => (
                     <Tooltip key={index}>
                       <TooltipTrigger asChild>
-                        <Avatar className="w-8 h-8 border-2 border-background hover:scale-110 transition-transform cursor-pointer">
+                        <Avatar className="w-16 h-16 border-2 border-background hover:scale-110 transition-transform cursor-pointer">
                           <AvatarImage src={user.image} alt={user.name} />
                           <AvatarFallback>{user.name.split(' ').map(n => n[0]).join('')}</AvatarFallback>
                         </Avatar>
@@ -231,15 +232,15 @@ export default function HeroSection() {
                     {isLoading ? (
                       <Skeleton className="w-16 h-16 rounded-full" />
                     ) : (
-                      <Avatar className="w-16 h-16 border-2 border-primary/20">
-                        <AvatarImage src="https://images.unsplash.com/photo-1494790108755-2616b612b786?w=100&h=100&fit=crop&crop=face" alt="Sarah Johnson" />
-                        <AvatarFallback>SJ</AvatarFallback>
+                      <Avatar className="w-52 h-52  object-fill border-2 border-primary/20">
+                        <AvatarImage src="/ANURAGji.png" alt="Anurag Sir" />
+                        <AvatarFallback>ANURAG KASHYAP</AvatarFallback>
                       </Avatar>
                     )}
                     <div className="absolute -bottom-1 -right-1 w-4 h-4 bg-green-500 rounded-full border-2 border-background animate-pulse"></div>
                   </div>
                   <div className="flex-1">
-                    <CardTitle className="text-lg">{isLoading ? <Skeleton className="h-5 w-32" /> : "Khan Sir"}</CardTitle>
+                    <CardTitle className="text-lg">{isLoading ? <Skeleton className="h-5 w-32" /> : "Anurag Sir"}</CardTitle>
                     <CardDescription>{isLoading ? <Skeleton className="h-4 w-20" /> : "UPSC Expert • 25 years exp"}</CardDescription>
                     <div className="flex items-center space-x-1 mt-2">
                       <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />
@@ -261,7 +262,7 @@ export default function HeroSection() {
                       <iframe
                         width="100%"
                         height="100%"
-                        src="https://www.youtube.com/embed/voiRm3WSHi8?si=Z14ozIu7theDONrN&autoplay=1"
+                        src="https://www.youtube.com/embed/Uicv7t1gkBk?si=-zKskKba0iwBAYZY&autoplay=1"
                         title="YouTube video player"
                         frameBorder="0"
                         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
@@ -280,14 +281,14 @@ export default function HeroSection() {
                   <h4 className="text-sm font-medium">Specializations</h4>
                   <div className="space-y-2">
                     <div className="flex justify-between text-xs">
-                      <span>Algebra</span>
+                      <span>UPSC</span>
                       <span>95%</span>
                     </div>
                     <Progress value={95} className="h-2" />
                   </div>
                   <div className="space-y-2">
                     <div className="flex justify-between text-xs">
-                      <span>Calculus</span>
+                      <span>Ethics</span>
                       <span>88%</span>
                     </div>
                     <Progress value={88} className="h-2" />

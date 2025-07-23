@@ -44,7 +44,7 @@ export default async function Navbar() {
         <div className="mr-6 flex items-center space-x-2">
           <GraduationCap className="h-8 w-8 text-primary" />
           <Link href="/" className="text-2xl font-bold text-primary">
-            CoachConnect
+            Prudence IAS
           </Link>
         </div>
 
@@ -71,18 +71,18 @@ export default async function Navbar() {
               </NavigationMenuContent>
             </NavigationMenuItem>
             <NavigationMenuItem>
-              <Link href="/coaches" className="group inline-flex h-10 w-max items-center justify-center rounded-md bg-background px-4 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-none disabled:pointer-events-none disabled:opacity-50 data-[active]:bg-accent/50 data-[state=open]:bg-accent/50">
-                Find Coaches
+              <Link href="/courses" className="group inline-flex h-10 w-max items-center justify-center rounded-md bg-background px-4 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-none disabled:pointer-events-none disabled:opacity-50 data-[active]:bg-accent/50 data-[state=open]:bg-accent/50">
+                View All Courses
               </Link>
             </NavigationMenuItem>
             <NavigationMenuItem>
-              <Link href="/become-coach" className="group inline-flex h-10 w-max items-center justify-center rounded-md bg-background px-4 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-none disabled:pointer-events-none disabled:opacity-50 data-[active]:bg-accent/50 data-[state=open]:bg-accent/50">
-                Become a Coach
+              <Link href="/notes" className="group inline-flex h-10 w-max items-center justify-center rounded-md bg-background px-4 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-none disabled:pointer-events-none disabled:opacity-50 data-[active]:bg-accent/50 data-[state=open]:bg-accent/50">
+                Notes
               </Link>
             </NavigationMenuItem>
             <NavigationMenuItem>
-              <Link href="/how-it-works" className="group inline-flex h-10 w-max items-center justify-center rounded-md bg-background px-4 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-none disabled:pointer-events-none disabled:opacity-50 data-[active]:bg-accent/50 data-[state=open]:bg-accent/50">
-                How It Works
+              <Link href="/timings" className="group inline-flex h-10 w-max items-center justify-center rounded-md bg-background px-4 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-none disabled:pointer-events-none disabled:opacity-50 data-[active]:bg-accent/50 data-[state=open]:bg-accent/50">
+                Schedule
               </Link>
             </NavigationMenuItem>
           </NavigationMenuList>
@@ -98,14 +98,14 @@ export default async function Navbar() {
           <SheetContent side="left" className="pr-0">
             <div className="flex items-center space-x-2 pb-4">
               <GraduationCap className="h-6 w-6 text-primary" />
-              <span className="text-lg font-bold text-primary">CoachConnect</span>
+              <span className="text-lg font-bold text-primary">Produence IAS</span>
             </div>
             <nav className="flex flex-col space-y-4">
-              <Link href="/coaches" className="text-sm font-medium">Find Coaches</Link>
-              <Link href="/become-coach" className="text-sm font-medium">Become a Coach</Link>
-              <Link href="/how-it-works" className="text-sm font-medium">How It Works</Link>
+              <Link href="/coaches" className="text-sm font-medium">View All Courses</Link>
+              <Link href="/become-coach" className="text-sm font-medium">Notes</Link>
+              <Link href="/how-it-works" className="text-sm font-medium">Schedule</Link>
               <div className="border-t pt-4">
-                <p className="text-sm font-medium text-muted-foreground mb-2">Categories</p>
+                <p className="text-sm font-medium text-muted-foreground mb-2">Batchs</p>
                 {coachingCategories.map((category) => (
                   <Link key={category.name} href={category.href} className="block text-sm py-1">
                     {category.name}
