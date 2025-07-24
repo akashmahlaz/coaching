@@ -18,7 +18,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Prudence - Find Expert Coaches for Any Subject",
+  title: "Prudence - Best Online UPSC Pre-Foundation and Mentoring Platform  ",
   description: "Connect with expert coaches across academics, fitness, career development, music, and more. Book sessions, track progress, and achieve your goals with personalized coaching.",
   keywords: ["coaching", "tutoring", "learning", "education", "fitness", "career", "music", "upsc", "mentorship", "expert guidance", "online coaching", "UPSC coaching"],
   authors: [{ name: "Anurag Kashyap" }],
