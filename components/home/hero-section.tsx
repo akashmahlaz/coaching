@@ -25,10 +25,10 @@ export default function HeroSection() {
   }, [])
 
   const recentUsers = [
-    { name: "Sarah J.", image: "https://images.unsplash.com/photo-1494790108755-2616b612b786?w=40&h=40&fit=crop&crop=face" },
-    { name: "Mike R.", image: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=40&h=40&fit=crop&crop=face" },
-    { name: "Emily C.", image: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=40&h=40&fit=crop&crop=face" },
-    { name: "David L.", image: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=40&h=40&fit=crop&crop=face" },
+    { name: "Sarah J.", image: "https://images.unsplash.com/photo-1667655861998-46fe4c29a4cf?q=80&w=870&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" },
+    { name: "Sahil R.", image: "https://images.unsplash.com/photo-1495995424756-6a5a3f9e7543?q=80&w=2076&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" },
+    { name: "Jassy C.", image: "https://images.unsplash.com/photo-1592085550638-e6bc180a731e?q=80&w=387&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" },
+    { name: "Rahul L.", image: "https://images.unsplash.com/photo-1648577735298-385ccb9755c0?q=80&w=871&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" },
 
   ]
 
@@ -46,30 +46,29 @@ export default function HeroSection() {
           <div className="space-y-6 lg:space-y-8 text-center lg:text-left">
             <div className="space-y-4">
               <Badge variant="secondary" className="w-fit mx-auto lg:mx-0 animate-bounce">
-                🚀 Over 10,000+ Expert Coaches Available
+                🚀 Taught over 15,000 aspirants
               </Badge>
               
               <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold leading-tight tracking-tight">
-                Find Your Perfect{" "}
-                <span className="bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">Coach</span>{" "}
-                and Unlock Your{" "}
-                <span className="bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">Potential</span>
+                Pre-Foundation and Mentoring {" "}
+                <span className="bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">Classes</span>{" "}
+                by Anurag Kashyap Sir{" "}
+                <span className="bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">(Ex Marine Officer)</span>
               </h1>
               
               <p className="text-lg sm:text-xl text-muted-foreground leading-relaxed max-w-lg mx-auto lg:mx-0">
-                Connect with world-class coaches across academics, fitness, career development, 
-                music, and more. Start your personalized learning journey today.
+                Connect with your teacher now, build strong foundations for UPSC CSE journey. 
               </p>
 
               {/* Trust Indicators */}
               <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3 sm:gap-4 pt-2">
                 <div className="flex items-center space-x-1">
                   <CheckCircle className="h-4 w-4 text-green-500" />
-                  <span className="text-sm text-muted-foreground">Verified Coaches</span>
+                  <span className="text-sm text-muted-foreground">Weekly live mentorship</span>
                 </div>
                 <div className="flex items-center space-x-1">
                   <CheckCircle className="h-4 w-4 text-green-500" />
-                  <span className="text-sm text-muted-foreground">Money-back Guarantee</span>
+                  <span className="text-sm text-muted-foreground">Personal Guidance</span>
                 </div>
                 <div className="flex items-center space-x-1">
                   <CheckCircle className="h-4 w-4 text-green-500" />
@@ -79,7 +78,7 @@ export default function HeroSection() {
             </div>
 
             {/* Enhanced Search Bar */}
-            <div className="bg-background/80 dark:bg-background/90 backdrop-blur-sm border border-border dark:border-border/50 rounded-xl p-4 sm:p-6 shadow-lg hover:shadow-xl transition-shadow">
+            {/* <div className="bg-background/80 dark:bg-background/90 backdrop-blur-sm border border-border dark:border-border/50 rounded-xl p-4 sm:p-6 shadow-lg hover:shadow-xl transition-shadow">
               <div className="flex flex-col gap-3 sm:gap-4">
                 <div className="flex-1 relative">
                   <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
@@ -101,19 +100,19 @@ export default function HeroSection() {
                   </Badge>
                 ))}
               </div>
-            </div>
+            </div> */}
 
             {/* CTA Buttons */}
             <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center lg:justify-start">
               <Button asChild size="lg" className="h-12 sm:h-14 px-6 sm:px-8 text-sm sm:text-base bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 shadow-lg hover:shadow-xl transition-all">
-                <Link href="/coaches">
+                <Link href="/enroll-now">
                   <Users className="mr-2 h-4 sm:h-5 w-4 sm:w-5" />
                   Enroll Now
                 </Link>
               </Button>
               
               <Button asChild variant="outline" size="lg" className="h-12 sm:h-14 px-6 sm:px-8 text-sm sm:text-base border-2 hover:bg-primary/5 hover:border-primary/30 transition-colors">
-                <Link href="/how-it-works">
+                <Link href="/Courses">
                   <Play className="mr-2 h-4 sm:h-5 w-4 sm:w-5" />
                   Course Curriculum
                 </Link>
@@ -130,7 +129,7 @@ export default function HeroSection() {
                         <Skeleton className="h-8 w-16" />
                       ) : (
                         <>
-                          <AnimatedCounter end={50000} suffix="+" />
+                          <AnimatedCounter end={15000} suffix="+" />
                           <TrendingUp className="h-3 sm:h-4 w-3 sm:w-4 ml-1 text-green-500" />
                         </>
                       )}
@@ -151,17 +150,17 @@ export default function HeroSection() {
                         <Skeleton className="h-8 w-12" />
                       ) : (
                         <>
-                          <AnimatedCounter end={500} suffix="+" />
+                          <AnimatedCounter end={11} suffix="+" />
                           <Award className="h-3 sm:h-4 w-3 sm:w-4 ml-1 text-orange-500" />
                         </>
                       )}
                     </div>
                   </TooltipTrigger>
                   <TooltipContent>
-                    <p>Verified expert coaches across all subjects</p>
+                    <p>11 years of experience in coaching across all subjects</p>
                   </TooltipContent>
                 </Tooltip>
-                <div className="text-xs sm:text-sm text-muted-foreground">Expert Coaches</div>
+                <div className="text-xs sm:text-sm text-muted-foreground">Year Experience</div>
               </div>
               
               <div className="text-center group hover:scale-105 transition-transform cursor-pointer">
@@ -207,25 +206,25 @@ export default function HeroSection() {
                   ))}
                 </div>
                 <span className="text-sm text-muted-foreground">
-                  +200 students joined this week
+                  +53 students joined this week
                 </span>
               </div>
 
               {/* Progress Bar for Registration */}
-              <div className="space-y-2">
+              {/* <div className="space-y-2">
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">Complete your profile</span>
                   <span className="text-primary font-medium">{registrationProgress}%</span>
                 </div>
                 <Progress value={registrationProgress} className="h-2" />
-              </div>
+              </div> */}
             </div>
           </div>
 
           {/* Right Content - Enhanced with Multiple Components */}
           <div className="relative mt-8 lg:mt-0">
             {/* Featured Coach Card */}
-            <Card className="bg-background/80 dark:bg-background/90 backdrop-blur-sm border-border/50 shadow-2xl hover:shadow-3xl transition-all transform hover:scale-105">
+            <Card className="bg-background/80 dark:bg-background/90 backdrop-blur-sm border-white shadow-2xl hover:shadow-3xl transition-all transform hover:scale-105">
               <CardHeader className="space-y-4">
                 <div className="flex items-start space-x-4">
                   <div className="relative">
@@ -254,7 +253,7 @@ export default function HeroSection() {
               <CardContent className="space-y-4">
                 {/* Video Preview with AspectRatio */}
                 <div className="space-y-2">
-                  <h4 className="text-sm font-medium">Introduction Video</h4>
+                  <h4 className="text-sm font-medium">“Ethics and Integrity Class Lecture”</h4>
                   <AspectRatio ratio={16 / 9} className="bg-muted rounded-lg overflow-hidden">
                     {isLoading ? (
                       <Skeleton className="w-full h-full" />
@@ -299,27 +298,27 @@ export default function HeroSection() {
 
                 {/* Action Buttons */}
                 <div className="flex gap-2">
-                  <Button className="flex-1">
+                  {/* <Button className="flex-1">
                     <MessageCircle className="mr-2 h-4 w-4" />
                     Message
-                  </Button>
+                  </Button> */}
                   <Button variant="outline" className="flex-1">
-                    Book Session
+                   Book Introductory Session’ (Rs. 1200/-) 
                   </Button>
                 </div>
               </CardContent>
             </Card>
 
             {/* Enhanced Floating Elements */}
-            <div className="absolute top-2 sm:top-4 right-2 sm:right-4 bg-gradient-to-r from-primary to-primary/80 text-primary-foreground rounded-lg p-2 sm:p-3 shadow-lg animate-pulse">
+            <div className="absolute top-2 sm:top-4 right-2 sm:right-4 bg-gradient-to-r from-red-500 to-primary/80 text-primary-foreground rounded-lg p-2 sm:p-3 shadow-lg animate-pulse">
               <div className="text-sm sm:text-lg font-bold">Live</div>
-              <div className="text-xs">200+ coaching now</div>
+              <div className="text-xs"> coaching now</div>
             </div>
             
-            <div className="absolute bottom-2 sm:bottom-4 left-2 sm:left-4 bg-background rounded-lg p-2 sm:p-3 shadow-lg border hover:shadow-xl transition-shadow">
-              <div className="flex items-center space-x-2">
-                <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
-                <span className="text-xs sm:text-sm font-medium">1,234 students online</span>
+            <div className="absolute  m-22 items-center-safe border-white bottom-2 sm:bottom-4 left-2 sm:left-4 bg-background rounded-lg p-2 sm:p-3 shadow-lg border hover:shadow-xl transition-shadow">
+              <div className="flex  items-center space-x-2">
+                <div className="w-1 h-1 bg-green-500 rounded-full animate-pulse"></div>
+                <span className="text-xs sm:text-sm  font-medium">51 students online</span>
               </div>
             </div>
 

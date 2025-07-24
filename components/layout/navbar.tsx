@@ -42,10 +42,9 @@ export default async function Navbar() {
       <div className="container flex h-16 items-center">
         {/* Logo */}
         <div className="mr-6 flex items-center space-x-2">
-          <GraduationCap className="h-8 w-8 text-primary" />
-          <Link href="/" className="text-2xl font-bold text-primary">
-            Prudence IAS
-          </Link>
+            <Link href="/" className="flex items-center space-x-2 text-2xl font-bold text-primary">
+            <img src="/logo.jpg" alt="Prudence IAS" className="h-12 w-30 rounded-md mr-2" />
+            </Link>
         </div>
 
         {/* Desktop Navigation */}

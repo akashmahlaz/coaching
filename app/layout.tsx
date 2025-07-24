@@ -18,12 +18,12 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "CoachConnect - Find Expert Coaches for Any Subject",
+  title: "Prudence - Find Expert Coaches for Any Subject",
   description: "Connect with expert coaches across academics, fitness, career development, music, and more. Book sessions, track progress, and achieve your goals with personalized coaching.",
-  keywords: ["coaching", "tutoring", "learning", "education", "fitness", "career", "music"],
-  authors: [{ name: "CoachConnect" }],
+  keywords: ["coaching", "tutoring", "learning", "education", "fitness", "career", "music", "upsc", "mentorship", "expert guidance", "online coaching", "UPSC coaching"],
+  authors: [{ name: "Anurag Kashyap" }],
   openGraph: {
-    title: "CoachConnect - Find Expert Coaches for Any Subject",
+    title: "Prudence - Find Expert Coaches for Any Subject",
     description: "Connect with expert coaches across academics, fitness, career development, music, and more.",
     type: "website",
     url: "https://coachconnect.com",
