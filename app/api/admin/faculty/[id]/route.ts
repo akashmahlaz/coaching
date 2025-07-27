@@ -1,5 +1,3 @@
-<<<<<<< HEAD
-=======
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { getDatabase } from "@/lib/db";
@@ -189,4 +187,3 @@ export async function DELETE(
     );
   }
 }
->>>>>>> a7b60b1325e56a4404d2d4cd5cf91daa6fca13b6

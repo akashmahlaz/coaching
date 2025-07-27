@@ -5,13 +5,13 @@ import { zoomAPI, CreateMeetingRequest } from '@/lib/zoom'
 export const runtime = 'nodejs'
 
 interface RouteParams {
-  params: {
+  params: Promise<{
     meetingId: string
-  }
+  }>
 }
 
 // Get specific meeting
-export async function GET(request: NextRequest, { params }: RouteParams) {
+export async function GET(request: NextRequest, context: RouteParams) {
   try {
     const session = await auth()
     
@@ -19,7 +19,8 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const meeting = await zoomAPI.getMeeting(meetingId)
+    const params = await context.params
+    const meeting = await zoomAPI.getMeeting(params.meetingId)
     return NextResponse.json(meeting)
   } catch (error: any) {
     console.error('Get meeting error:', error)
@@ -31,7 +32,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
 }
 
 // Update meeting
-export async function PATCH(request: NextRequest, { params }: RouteParams) {
+export async function PATCH(request: NextRequest, context: RouteParams) {
   try {
     const session = await auth()
     
@@ -39,8 +40,9 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
+    const params = await context.params
     const body = await request.json() as Partial<CreateMeetingRequest>
-    await zoomAPI.updateMeeting(meetingId, body)
+    await zoomAPI.updateMeeting(params.meetingId, body)
     
     return NextResponse.json({ success: true })
   } catch (error: any) {
@@ -53,7 +55,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
 }
 
 // Delete meeting
-export async function DELETE(request: NextRequest, { params }: RouteParams) {
+export async function DELETE(request: NextRequest, context: RouteParams) {
   try {
     const session = await auth()
     
@@ -61,7 +63,8 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    await zoomAPI.deleteMeeting(meetingId)
+    const params = await context.params
+    await zoomAPI.deleteMeeting(params.meetingId)
     return NextResponse.json({ success: true })
   } catch (error: any) {
     console.error('Delete meeting error:', error)

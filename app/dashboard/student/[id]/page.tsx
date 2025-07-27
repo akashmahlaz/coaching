@@ -326,8 +326,7 @@ export default function StudentDashboard() {
             <div className="text-4xl font-bold text-background">{stats.averageProgress}%</div>
             <Progress 
               value={stats.averageProgress} 
-              className="h-2 mt-3 bg-primary/30" 
-              indicatorColor="bg-amber-400" 
+              className="h-2 mt-3 bg-primary/30 [&>div]:bg-amber-400" 
             />
           </div>
         </div>
@@ -461,7 +460,6 @@ export default function StudentDashboard() {
                         <Progress 
                           value={course.progress} 
                           className="h-2 bg-muted" 
-                          indicatorColor="bg-primary" 
                         />
                       </div>
                     </div>
@@ -583,7 +581,6 @@ export default function StudentDashboard() {
                     <Progress 
                       value={course.progress} 
                       className="h-2 bg-muted" 
-                      indicatorColor="bg-primary" 
                     />
                   </div>
                   
@@ -1021,7 +1018,6 @@ export default function StudentDashboard() {
                       <Progress 
                         value={course.progress} 
                         className="h-3 bg-muted" 
-                        indicatorColor="bg-primary"
                       />
                     </div>
                   ))}

@@ -474,13 +474,6 @@ export default function TeacherDashboard() {
       setLoading(false);
     }
   };
-    } catch (error) {
-      console.error("Error creating meeting:", error);
-      toast.error("Failed to create meeting. Please try again.");
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const handleScheduleMeeting = async (topic: string, startTime: string, duration: number, courseId?: string) => {
     setLoading(true);
