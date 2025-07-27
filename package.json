@@ -4,12 +4,9 @@
   "private": true,
   "scripts": {
     "dev": "next dev --turbopack",
-    "build": "prisma generate ; next build",
+    "build": "next build",
     "start": "next start",
-    "lint": "next lint",
-    "db:push": "dotenv -e .env.local -- bunx prisma db push",
-    "db:studio": "dotenv -e .env.local -- bunx prisma studio",
-    "db:generate": "dotenv -e .env.local -- bunx prisma generate"
+    "lint": "next lint"
   },
   "dependencies": {
     "@auth/mongodb-adapter": "^3.10.0",
@@ -54,6 +51,7 @@
     "next": "15.4.2",
     "next-auth": "^5.0.0-beta.29",
     "next-themes": "^0.4.6",
+    "razorpay": "^2.9.6",
     "react": "19.1.0",
     "react-day-picker": "^9.8.0",
     "react-dom": "19.1.0",

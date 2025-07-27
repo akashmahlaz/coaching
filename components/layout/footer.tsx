@@ -12,7 +12,7 @@ export default function Footer() {
           <div className="space-y-4">
             <div className="flex items-center space-x-2">
               <GraduationCap className="h-8 w-8 text-primary" />
-              <span className="text-2xl font-bold text-primary">CoachConnect</span>
+              <span className="text-2xl font-bold text-primary">Prudence IAS</span>
             </div>
             <p className="text-muted-foreground text-sm leading-relaxed">
               Empowering learners worldwide by connecting them with expert coaches across various disciplines. 
@@ -44,15 +44,6 @@ export default function Footer() {
               <Link href="/about" className="text-muted-foreground hover:text-foreground text-sm transition-colors">
                 About Us
               </Link>
-              <Link href="/coaches" className="text-muted-foreground hover:text-foreground text-sm transition-colors">
-                Find Coaches
-              </Link>
-              <Link href="/become-coach" className="text-muted-foreground hover:text-foreground text-sm transition-colors">
-                Become a Coach
-              </Link>
-              <Link href="/how-it-works" className="text-muted-foreground hover:text-foreground text-sm transition-colors">
-                How It Works
-              </Link>
               <Link href="/pricing" className="text-muted-foreground hover:text-foreground text-sm transition-colors">
                 Pricing
               </Link>
@@ -64,19 +55,10 @@ export default function Footer() {
             <h3 className="text-lg font-semibold">Categories</h3>
             <nav className="flex flex-col space-y-2">
               <Link href="/categories/academic" className="text-muted-foreground hover:text-foreground text-sm transition-colors">
-                Academic Tutoring
-              </Link>
-              <Link href="/categories/fitness" className="text-muted-foreground hover:text-foreground text-sm transition-colors">
-                Fitness & Health
+                Why choosing us
               </Link>
               <Link href="/categories/career" className="text-muted-foreground hover:text-foreground text-sm transition-colors">
                 Career Development
-              </Link>
-              <Link href="/categories/music" className="text-muted-foreground hover:text-foreground text-sm transition-colors">
-                Music & Arts
-              </Link>
-              <Link href="/categories/language" className="text-muted-foreground hover:text-foreground text-sm transition-colors">
-                Language Learning
               </Link>
             </nav>
           </div>

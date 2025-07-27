@@ -6,6 +6,7 @@ import Footer from "@/components/layout/footer";
 import { Toaster } from "@/components/ui/sonner";
 import { ThemeProvider } from "@/components/theme-provider";
 import { FloatingActionButton } from "@/components/ui/floating-action-button";
+import { SessionProvider } from "next-auth/react";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -23,10 +24,10 @@ export const metadata: Metadata = {
   keywords: ["coaching", "tutoring", "learning", "education", "fitness", "career", "music", "upsc", "mentorship", "expert guidance", "online coaching", "UPSC coaching"],
   authors: [{ name: "Anurag Kashyap" }],
   openGraph: {
-    title: "Prudence - Find Expert Coaches for Any Subject",
+    title: "Prudence -Best Online UPSC Pre-Foundation and Mentoring Platform ",
     description: "Connect with expert coaches across academics, fitness, career development, music, and more.",
     type: "website",
-    url: "https://coachconnect.com",
+    url: "https://prudence.in",
   },
 };
 
@@ -46,13 +47,16 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
+           <SessionProvider >
           <Navbar />
           <main className="flex-1">
             {children}
           </main>
           <Footer />
           <Toaster />
+           </SessionProvider>
         </ThemeProvider>
+        
       </body>
     </html>
   );

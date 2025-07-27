@@ -1,52 +1,48 @@
-import NextAuth from "next-auth"
-import Google from "next-auth/providers/google"
-import { MongoDBAdapter } from "@auth/mongodb-adapter"
-import clientPromise from "@/lib/db"
- 
+import NextAuth from "next-auth";
+import GoogleProvider from "next-auth/providers/google";
+import { MongoDBAdapter } from "@auth/mongodb-adapter";
+import clientPromise from "@/lib/db";
+import Google from "next-auth/providers/google";
+Google
+
 export const { handlers, signIn, signOut, auth } = NextAuth({
   adapter: MongoDBAdapter(clientPromise),
+
+  // Use JWT instead of sessions
+  session: {
+    strategy: "jwt",
+  },
 
   providers: [
     Google({
       profile(profile) {
+        // Default fields on first sign-in
         return {
           id: profile.sub,
           name: profile.name,
           email: profile.email,
           image: profile.picture,
-           // Default role for new users
-          // role is set in the createUser event, not here
+          role: profile.role ?? "STUDENT", // default role (editable later)
         };
       },
     }),
   ],
 
-  events: {
-    // ✅ This runs only once on first-time sign-up
-    async createUser({ user }) {
-      // Since we're using MongoDB adapter, the user is automatically created
-      // We can set default values here if needed
-      console.log("New user created:", user.id);
-    },
-  },
-
   callbacks: {
+    // Attach role to JWT token
     async jwt({ token, user }) {
-      // For MongoDB adapter, we'll set a default role for new users
-      if (user && !token.role) {
-        token.role = "STUDENT";
+      if (user) {
+        token.role = user.role ?? "user"; // from DB or profile
+        token.id = user.id;
       }
       return token;
     },
+
+    // Expose role in session
     async session({ session, token }) {
-      // Make role available in session with fallback and robust null checks
-      if (session?.user) {
-        session.user.role = token?.role ? (token.role as "STUDENT" | "COACH" | "ADMIN") : "STUDENT";
-      }
+      session.user.id = String(token.id);
+      session.user.role = token.role as "STUDENT" | "COACH" | "ADMIN" | undefined;
       return session;
     },
   },
-})
-
-
-
+});

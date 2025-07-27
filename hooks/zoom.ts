@@ -1,0 +1,330 @@
+/**
+ * Zoom API Integration Library
+ * 
+ * This library provides functions to interact with Zoom APIs including:
+ * - Authentication (OAuth)
+ * - Creating meetings
+ * - Managing meetings
+ * - Getting user info
+ * - Webhooks handling
+ */
+
+import crypto from 'crypto'
+
+// Types for Zoom API responses
+export interface ZoomUser {
+  id: string
+  first_name: string
+  last_name: string
+  email: string
+  type: number
+  role_name: string
+  pmi: number
+  use_pmi: boolean
+  timezone: string
+  verified: number
+  dept: string
+  created_at: string
+  last_login_time: string
+  last_client_version: string
+  language: string
+  phone_country: string
+  phone_number: string
+  status: string
+}
+
+export interface ZoomMeeting {
+  id: number
+  uuid: string
+  host_id: string
+  host_email: string
+  topic: string
+  type: number
+  status: string
+  start_time: string
+  duration: number
+  timezone: string
+  agenda: string
+  created_at: string
+  start_url: string
+  join_url: string
+  password: string
+  h323_password: string
+  pstn_password: string
+  encrypted_password: string
+  settings: ZoomMeetingSettings
+  recurrence?: ZoomRecurrence
+}
+
+export interface ZoomMeetingSettings {
+  host_video: boolean
+  participant_video: boolean
+  cn_meeting: boolean
+  in_meeting: boolean
+  join_before_host: boolean
+  jbh_time: number
+  mute_upon_entry: boolean
+  watermark: boolean
+  use_pmi: boolean
+  approval_type: number
+  audio: string
+  auto_recording: string
+  enforce_login: boolean
+  enforce_login_domains: string
+  alternative_hosts: string
+  alternative_host_update_polls: boolean
+  close_registration: boolean
+  show_share_button: boolean
+  allow_multiple_devices: boolean
+  registrants_confirmation_email: boolean
+  waiting_room: boolean
+  request_permission_to_unmute_participants: boolean
+  global_dial_in_countries: string[]
+  global_dial_in_numbers: ZoomDialInNumber[]
+  contact_name: string
+  contact_email: string
+  registrants_email_notification: boolean
+  meeting_authentication: boolean
+  authentication_option: string
+  authentication_domains: string
+  authentication_name: string
+  product_type: number
+  internal_meeting: boolean
+  continuous_meeting_chat: boolean
+  participant_focused_meeting: boolean
+  push_change_to_calendar: boolean
+  resources: any[]
+  alternative_hosts_email_notification: boolean
+  show_join_info: boolean
+  device_testing: boolean
+  focus_mode: boolean
+  enable_dedicated_group_chat: boolean
+  private_meeting: boolean
+  email_notification: boolean
+  host_save_video_order: boolean
+  sign_language_interpretation?: {
+    enable: boolean
+    interpreters: any[]
+  }
+  email_in_attendee_report: boolean
+}
+
+export interface ZoomRecurrence {
+  type: number
+  repeat_interval: number
+  weekly_days: string
+  monthly_day: number
+  monthly_week: number
+  monthly_week_day: number
+  end_times: number
+  end_date_time: string
+}
+
+export interface ZoomDialInNumber {
+  country: string
+  country_name: string
+  city: string
+  number: string
+  type: string
+}
+
+export interface CreateMeetingRequest {
+  topic: string
+  type?: number // 1=instant, 2=scheduled, 3=recurring no fixed time, 8=recurring with fixed time
+  start_time?: string // ISO 8601 format
+  duration?: number // Duration in minutes
+  timezone?: string
+  password?: string
+  agenda?: string
+  settings?: Partial<ZoomMeetingSettings>
+  recurrence?: Partial<ZoomRecurrence>
+}
+
+class ZoomAPI {
+  private accountId: string
+  private clientId: string
+  private clientSecret: string
+  private secretToken: string
+  private baseUrl = 'https://api.zoom.us/v2'
+  
+  constructor() {
+    this.accountId = process.env.ZOOM_ACCOUNT_ID!
+    this.clientId = process.env.ZOOM_CLIENT_ID!
+    this.clientSecret = process.env.ZOOM_CLIENT_SECRET!
+    this.secretToken = process.env.ZOOM_SECRET_TOKEN!
+    
+    if (!this.accountId || !this.clientId || !this.clientSecret) {
+      throw new Error('Missing required Zoom API credentials')
+    }
+  }
+
+  /**
+   * Generate JWT token for Server-to-Server OAuth
+   */
+  private async getAccessToken(): Promise<string> {
+    const tokenUrl = 'https://zoom.us/oauth/token'
+    const credentials = Buffer.from(`${this.clientId}:${this.clientSecret}`).toString('base64')
+    
+    const response = await fetch(tokenUrl, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Basic ${credentials}`,
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body: new URLSearchParams({
+        grant_type: 'account_credentials',
+        account_id: this.accountId,
+      }),
+    })
+    
+    if (!response.ok) {
+      const error = await response.text()
+      throw new Error(`Failed to get access token: ${error}`)
+    }
+    
+    const data = await response.json()
+    return data.access_token
+  }
+
+  /**
+   * Make authenticated API request to Zoom
+   */
+  private async apiRequest<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
+    const token = await this.getAccessToken()
+    
+    const response = await fetch(`${this.baseUrl}${endpoint}`, {
+      ...options,
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json',
+        ...options.headers,
+      },
+    })
+    
+    if (!response.ok) {
+      const error = await response.text()
+      throw new Error(`Zoom API error: ${response.status} ${error}`)
+    }
+    
+    return response.json()
+  }
+
+  /**
+   * Get current user information
+   */
+  async getUser(userId: string = 'me'): Promise<ZoomUser> {
+    return this.apiRequest<ZoomUser>(`/users/${userId}`)
+  }
+
+  /**
+   * Create a new meeting
+   */
+  async createMeeting(userId: string = 'me', meetingData: CreateMeetingRequest): Promise<ZoomMeeting> {
+    return this.apiRequest<ZoomMeeting>(`/users/${userId}/meetings`, {
+      method: 'POST',
+      body: JSON.stringify(meetingData),
+    })
+  }
+
+  /**
+   * Get meeting details
+   */
+  async getMeeting(meetingId: string): Promise<ZoomMeeting> {
+    return this.apiRequest<ZoomMeeting>(`/meetings/${meetingId}`)
+  }
+
+  /**
+   * Update a meeting
+   */
+  async updateMeeting(meetingId: string, meetingData: Partial<CreateMeetingRequest>): Promise<void> {
+    return this.apiRequest<void>(`/meetings/${meetingId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(meetingData),
+    })
+  }
+
+  /**
+   * Delete a meeting
+   */
+  async deleteMeeting(meetingId: string): Promise<void> {
+    return this.apiRequest<void>(`/meetings/${meetingId}`, {
+      method: 'DELETE',
+    })
+  }
+
+  /**
+   * List user's meetings
+   */
+  async listMeetings(userId: string = 'me', type: 'scheduled' | 'live' | 'upcoming' = 'scheduled'): Promise<{
+    page_count: number
+    page_number: number
+    page_size: number
+    total_records: number
+    meetings: ZoomMeeting[]
+  }> {
+    return this.apiRequest(`/users/${userId}/meetings?type=${type}`)
+  }
+
+  /**
+   * Verify webhook signature
+   */
+  verifyWebhook(payload: string, timestamp: string, signature: string): boolean {
+    const message = `v0:${timestamp}:${payload}`
+    const hashForVerify = crypto.createHmac('sha256', this.secretToken).update(message).digest('hex')
+    const computedSignature = `v0=${hashForVerify}`
+    
+    return crypto.timingSafeEqual(
+      Buffer.from(signature, 'utf8'),
+      Buffer.from(computedSignature, 'utf8')
+    )
+  }
+
+  /**
+   * Create an instant meeting
+   */
+  async createInstantMeeting(topic: string, settings?: Partial<ZoomMeetingSettings>): Promise<ZoomMeeting> {
+    return this.createMeeting('me', {
+      topic,
+      type: 1, // Instant meeting
+      settings: {
+        host_video: true,
+        participant_video: true,
+        join_before_host: false,
+        mute_upon_entry: true,
+        waiting_room: true,
+        ...settings,
+      },
+    })
+  }
+
+  /**
+   * Schedule a meeting
+   */
+  async scheduleMeeting(
+    topic: string,
+    startTime: Date,
+    duration: number = 60,
+    settings?: Partial<ZoomMeetingSettings>
+  ): Promise<ZoomMeeting> {
+    return this.createMeeting('me', {
+      topic,
+      type: 2, // Scheduled meeting
+      start_time: startTime.toISOString(),
+      duration,
+      timezone: 'UTC',
+      settings: {
+        host_video: true,
+        participant_video: true,
+        join_before_host: false,
+        mute_upon_entry: true,
+        waiting_room: true,
+        auto_recording: 'none',
+        ...settings,
+      },
+    })
+  }
+}
+
+// Export singleton instance
+export const zoomAPI = new ZoomAPI()
+export default ZoomAPI
