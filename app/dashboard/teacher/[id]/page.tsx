@@ -398,6 +398,13 @@ export default function TeacherDashboard() {
       } else {
         console.warn("Failed to fetch meeting analytics:", response.status);
         setMeetingAnalytics(null);
+      }
+    } catch (error) {
+      console.error("Error fetching meeting analytics:", error);
+      setMeetingAnalytics(null);
+    }
+  };
+
   const handleCreateInstantMeeting = async (topic: string, courseId?: string) => {
     setLoading(true);
     try {
