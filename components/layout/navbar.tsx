@@ -119,10 +119,6 @@ export default async function Navbar() {
             <SheetHeader>
               <SheetTitle className="flex items-center space-x-2 text-left">
                 <img src="/logo.jpg" alt="Prudence IAS" className="h-8 w-auto rounded-md" />
-                <div>
-                  <span className="text-lg font-bold text-primary">Prudence IAS</span>
-                  <p className="text-xs text-muted-foreground">UPSC Excellence</p>
-                </div>
               </SheetTitle>
             </SheetHeader>
             

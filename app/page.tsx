@@ -86,16 +86,16 @@ function HeroSection() {
 
               <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center lg:justify-start">
                 <Button asChild size="lg" className="h-12 sm:h-14 px-6 sm:px-8 text-sm sm:text-base bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 shadow-lg hover:shadow-xl transition-all">
-                  <Link href="/enroll-now">
+                  <Link href="/courses">
                     <Users className="mr-2 h-4 sm:h-5 w-4 sm:w-5" />
                     Enroll Now
                   </Link>
                 </Button>
                 
                 <Button asChild variant="outline" size="lg" className="h-12 sm:h-14 px-6 sm:px-8 text-sm sm:text-base border-2 hover:bg-primary/5 hover:border-primary/30 transition-colors">
-                  <Link href="/Courses">
+                  <Link href="/courses">
                     <Play className="mr-2 h-4 sm:h-5 w-4 sm:w-5" />
-                    Course Curriculum
+                    All Courses
                   </Link>
                 </Button>
               </div>
