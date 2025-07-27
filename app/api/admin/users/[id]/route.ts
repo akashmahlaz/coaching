@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/auth';
-import clientPromise from '@/lib/db';
+import { getDatabase } from '@/lib/db';
 import { ObjectId } from 'mongodb';
 
 export const runtime = 'nodejs';
@@ -18,8 +18,7 @@ export async function GET(
     }
 
     const { id } = await params;
-    const client = await clientPromise;
-    const db = client.db("coaching-upsc");
+    const db = await getDatabase();
 
     const user = await db.collection("users").findOne({ _id: new ObjectId(id) });
 
@@ -97,8 +96,7 @@ export async function PATCH(
     const body = await request.json();
     const { role, isVerified, name, email } = body;
 
-    const client = await clientPromise;
-    const db = client.db("coaching-upsc");
+    const db = await getDatabase();
 
     const updateData: any = {
       updatedAt: new Date()
@@ -167,8 +165,7 @@ export async function DELETE(
       return NextResponse.json({ error: 'Cannot delete your own account' }, { status: 400 });
     }
 
-    const client = await clientPromise;
-    const db = client.db("coaching-upsc");
+    const db = await getDatabase();
 
     // Get user details before deletion
     const user = await db.collection("users").findOne({ _id: new ObjectId(id) });

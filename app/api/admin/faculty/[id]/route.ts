@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
-import clientPromise from "@/lib/db";
+import { getDatabase } from "@/lib/db";
 import { ObjectId } from "mongodb";
 
 export const runtime = 'nodejs';
@@ -38,8 +38,7 @@ export async function PUT(
       );
     }
 
-    const client = await clientPromise;
-    const db = client.db("coaching-upsc");
+    const db = await getDatabase();
 
     // Check if teacher exists
     const teacherExists = await db.collection("users").findOne({ 
@@ -125,8 +124,7 @@ export async function DELETE(
     }
 
     const { id } = await params;
-    const client = await clientPromise;
-    const db = client.db("coaching-upsc");
+    const db = await getDatabase();
 
     // Check if teacher exists
     const teacher = await db.collection("users").findOne({ 

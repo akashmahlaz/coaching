@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
-import clientPromise from "@/lib/db";
+import { getDatabase } from "@/lib/db";
 import { ObjectId } from "mongodb";
 
 export async function GET(request: NextRequest) {
@@ -11,8 +11,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const client = await clientPromise;
-    const db = client.db("coaching-upsc");
+    const db = await getDatabase();
 
     // Get all teachers with additional metrics
     const teachers = await db.collection("users").aggregate([
@@ -134,8 +133,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const client = await clientPromise;
-    const db = client.db("coaching-upsc");
+    const db = await getDatabase();
 
     // Check if user already exists
     const existingUser = await db.collection("users").findOne({ email });

@@ -1,13 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/auth';
-import clientPromise from '@/lib/db';
+import { getDatabase } from '@/lib/db';
+import { ObjectId } from 'mongodb';
 
 export const runtime = 'nodejs';
 
-// GET /api/students/[studentId]/payments - Get payment history
+// GET /api/students/[id]/payments - Get payment history
 export async function GET(
   request: NextRequest,
-  { params }: { params: Promise<{ studentId: string }> }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await auth();
@@ -16,7 +17,7 @@ export async function GET(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const { studentId } = await params;
+    const { id: studentId } = await params;
     
     // Students can only access their own payments
     if (session.user.role === 'STUDENT' && session.user.id !== studentId) {
@@ -28,8 +29,7 @@ export async function GET(
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
-    const client = await clientPromise;
-    const db = client.db("coaching-upsc");
+    const db = await getDatabase();
 
     const payments = await db.collection("payments")
       .find({ studentId: studentId })
@@ -37,7 +37,7 @@ export async function GET(
       .toArray();
 
     // Enrich with course information
-    const courseIds = payments.map(p => new (require('mongodb')).ObjectId(p.courseId));
+    const courseIds = payments.map(p => new ObjectId(p.courseId));
     const courses = await db.collection("courses")
       .find({ _id: { $in: courseIds } })
       .toArray();

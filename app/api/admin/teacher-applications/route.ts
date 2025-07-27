@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/auth';
-import clientPromise from '@/lib/db';
+import { getDatabase } from '@/lib/db';
 import { ObjectId } from 'mongodb';
 
 export const runtime = 'nodejs';
@@ -14,8 +14,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const client = await clientPromise;
-    const db = client.db("coaching");
+    const db = await getDatabase();
 
     // Get all users who applied to be teachers (have application data)
     const applications = await db.collection("teacher_applications")
@@ -75,8 +74,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const client = await clientPromise;
-    const db = client.db("coaching");
+    const db = await getDatabase();
 
     // Create some mock applications for demo
     const mockApplications = [

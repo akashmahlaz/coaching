@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/auth';
-import clientPromise from '@/lib/db';
+import { getDatabase } from '@/lib/db';
 import { ObjectId } from 'mongodb';
 
 export const runtime = 'nodejs';
@@ -17,8 +17,7 @@ export async function GET(request: NextRequest) {
     const courseId = searchParams.get('courseId');
     const studentId = searchParams.get('studentId');
 
-    const client = await clientPromise;
-    const db = client.db("coaching");
+    const db = await getDatabase();
 
     let query: any = {};
 
@@ -94,8 +93,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Course ID is required' }, { status: 400 });
     }
 
-    const client = await clientPromise;
-    const db = client.db("coaching");
+    const db = await getDatabase();
 
     // Check if course exists and is published
     const course = await db.collection("courses").findOne({

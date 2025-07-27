@@ -1,5 +1,5 @@
 // This approach is taken from https://github.com/vercel/next.js/tree/canary/examples/with-mongodb
-import { MongoClient, ServerApiVersion } from "mongodb"
+import { MongoClient, ServerApiVersion, Db } from "mongodb"
  
 if (!process.env.MONGODB_URI) {
   throw new Error('Invalid/Missing environment variable: "MONGODB_URI"')
@@ -34,6 +34,14 @@ if (process.env.NODE_ENV === "development") {
   // In production mode, it's best to not use a global variable.
   client = new MongoClient(uri, options)
   clientPromise = client.connect()
+}
+
+// Helper function to get database instance
+// The database name should be included in your MONGODB_URI
+// Example: mongodb://localhost:27017/coaching or mongodb+srv://user:pass@cluster.mongodb.net/coaching
+export async function getDatabase(): Promise<Db> {
+  const client = await clientPromise
+  return client.db() // Uses database from URI, or you can specify: client.db("coaching")
 }
  
 // Export a module-scoped MongoClient promise. By doing this in a

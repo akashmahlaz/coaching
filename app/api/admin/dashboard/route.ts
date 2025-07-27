@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/auth';
-import clientPromise from '@/lib/db';
+import { getDatabase } from '@/lib/db';
 import { ObjectId } from 'mongodb';
 
 export const runtime = 'nodejs';
@@ -14,8 +14,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Admin access required' }, { status: 403 });
     }
 
-    const client = await clientPromise;
-    const db = client.db("coaching");
+    const db = await getDatabase();
 
     // Get comprehensive statistics
     const [
@@ -121,8 +120,7 @@ export async function POST(request: NextRequest) {
     }
 
     const { action, data } = await request.json();
-    const client = await clientPromise;
-    const db = client.db("coaching");
+    const db = await getDatabase();
 
     switch (action) {
       case 'approve_teacher':

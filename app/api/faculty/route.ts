@@ -1,14 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/auth';
-import clientPromise from '@/lib/db';
+import { getDatabase } from '@/lib/db';
 
 export const runtime = 'nodejs';
 
 // GET /api/faculty - Get all faculty members for public display
 export async function GET(request: NextRequest) {
   try {
-    const client = await clientPromise;
-    const db = client.db("coaching-upsc");
+    const db = await getDatabase();
 
     const { searchParams } = new URL(request.url);
     const specialization = searchParams.get('specialization');
@@ -118,8 +117,7 @@ export async function POST(request: NextRequest) {
     }
 
     const profileData = await request.json();
-    const client = await clientPromise;
-    const db = client.db("coaching");
+    const db = await getDatabase();
 
     // Verify the teacher exists
     const teacher = await db.collection("users").findOne({

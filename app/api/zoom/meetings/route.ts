@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/auth'
 import { zoomAPI, CreateMeetingRequest } from '@/lib/zoom'
-import clientPromise from '@/lib/db'
+import { getDatabase } from '@/lib/db'
 import { ObjectId } from 'mongodb'
 
 export const runtime = 'nodejs'
@@ -22,8 +22,7 @@ export async function GET(request: NextRequest) {
 
     // If requesting meetings for a specific course or student
     if (courseId || studentId) {
-      const client = await clientPromise
-      const db = client.db("coaching")
+      const db = await getDatabase()
       
       let query: any = {}
       
@@ -64,8 +63,58 @@ export async function GET(request: NextRequest) {
     }
 
     // Get all meetings from Zoom API (original functionality)
-    const meetings = await zoomAPI.listMeetings('me', type)
-    return NextResponse.json(meetings)
+    try {
+      const meetings = await zoomAPI.listMeetings('me', type)
+      
+      // Process and enrich the meetings data
+      if (meetings && meetings.meetings) {
+        const processedMeetings = meetings.meetings.map(meeting => {
+          const now = new Date();
+          const startTime = new Date(meeting.start_time);
+          const endTime = new Date(startTime.getTime() + (meeting.duration * 60 * 1000));
+          
+          // Determine meeting status based on timing and current status
+          let status = meeting.status;
+          if (status === 'started' || status === 'live') {
+            status = 'started'; // Live meeting
+          } else if (status === 'waiting') {
+            status = 'waiting'; // Waiting room active
+          } else if (startTime <= now && endTime > now) {
+            status = 'started'; // Should be live based on timing
+          } else if (startTime > now) {
+            status = 'waiting'; // Future meeting
+          } else {
+            status = 'ended'; // Past meeting
+          }
+          
+          return {
+            ...meeting,
+            status,
+            isLive: status === 'started',
+            isUpcoming: startTime > now,
+            isPast: endTime < now
+          };
+        });
+        
+        return NextResponse.json({
+          ...meetings,
+          meetings: processedMeetings
+        });
+      }
+      
+      return NextResponse.json(meetings || { meetings: [] })
+    } catch (zoomError: any) {
+      console.error('Zoom API error:', zoomError);
+      // Return empty meetings array if Zoom API fails
+      return NextResponse.json({ 
+        meetings: [],
+        error: 'Failed to fetch meetings from Zoom',
+        page_count: 0,
+        page_number: 1,
+        page_size: 30,
+        total_records: 0
+      })
+    }
   } catch (error: any) {
     console.error('Zoom meetings error:', error)
     return NextResponse.json(
@@ -102,9 +151,7 @@ export async function POST(request: NextRequest) {
     
     // If courseId is provided, save to database for course-specific tracking
     if (body.courseId) {
-      const client = await clientPromise
-      const db = client.db("coaching")
-      
+    const db = await getDatabase()
       // Verify teacher owns the course
       const course = await db.collection("courses").findOne({
         _id: new ObjectId(body.courseId),

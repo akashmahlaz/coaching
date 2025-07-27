@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/auth';
-import clientPromise from '@/lib/db';
+import { getDatabase } from '@/lib/db';
 import { ObjectId } from 'mongodb';
 
 export const runtime = 'nodejs';
@@ -21,8 +21,7 @@ export async function PATCH(
     const body = await request.json();
     const { status, isActive, featured } = body;
 
-    const client = await clientPromise;
-    const db = client.db("coaching-upsc");
+    const db = await getDatabase();
 
     const updateData: any = {
       updatedAt: new Date()
@@ -85,8 +84,7 @@ export async function DELETE(
     }
 
     const { id } = await params;
-    const client = await clientPromise;
-    const db = client.db("coaching-upsc");
+    const db = await getDatabase();
 
     // Get course details before deletion
     const course = await db.collection("courses").findOne({ _id: new ObjectId(id) });

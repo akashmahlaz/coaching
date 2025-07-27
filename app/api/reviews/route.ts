@@ -1,14 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/auth';
-import clientPromise from '@/lib/db';
+import { getDatabase } from '@/lib/db';
 
 export const runtime = 'nodejs';
 
 // GET /api/reviews - Get reviews (with course filter)
 export async function GET(request: NextRequest) {
   try {
-    const client = await clientPromise;
-    const db = client.db("coaching");
+    const db = await getDatabase();
 
     const { searchParams } = new URL(request.url);
     const courseId = searchParams.get('courseId');
@@ -97,8 +96,7 @@ export async function POST(request: NextRequest) {
     }
 
     const reviewData = await request.json();
-    const client = await clientPromise;
-    const db = client.db("coaching");
+    const db = await getDatabase();
 
     // Verify student is enrolled in the course
     const enrollment = await db.collection("enrollments").findOne({

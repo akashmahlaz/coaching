@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
-import { redirect, useParams } from "next/navigation";
+import { redirect, useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
+import { toast } from "sonner";
 import { 
   PlusCircle, 
   BookOpen, 
@@ -35,7 +36,9 @@ import {
   Phone,
   MapPin,
   Copy,
-  Check
+  Check,
+  ExternalLink,
+  Loader2
 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import Image from "next/image";
@@ -85,21 +88,33 @@ interface ZoomMeeting {
   join_url: string;
   start_url: string;
   status: string;
+  password?: string;
+  isInstant?: boolean;
+  courseId?: string;
+  course?: {
+    id: string;
+    title: string;
+    image?: string;
+  };
 }
 
 export default function TeacherDashboard() {
   const { data: session, status } = useSession();
   const params = useParams();
+  const router = useRouter();
   const teacherId = params.id as string;
   
   const [courses, setCourses] = useState<Course[]>([]);
   const [profile, setProfile] = useState<TeacherProfile | null>(null);
   const [meetings, setMeetings] = useState<ZoomMeeting[]>([]);
+  const [meetingHistory, setMeetingHistory] = useState<any[]>([]);
+  const [meetingAnalytics, setMeetingAnalytics] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [profileLoading, setProfileLoading] = useState(true);
   const [isMeetingDialogOpen, setIsMeetingDialogOpen] = useState(false);
   const [isEditingProfile, setIsEditingProfile] = useState(false);
   const [copiedUrls, setCopiedUrls] = useState<Set<string>>(new Set());
+  const [newMeetingLink, setNewMeetingLink] = useState<string | null>(null);
   
   const [stats, setStats] = useState({
     totalCourses: 0,
@@ -122,6 +137,19 @@ export default function TeacherDashboard() {
       fetchCourses();
       fetchProfile();
       fetchMeetings();
+      fetchMeetingHistory();
+      fetchMeetingAnalytics();
+    }
+  }, [session, teacherId]);
+
+  // Real-time polling for meetings updates (more frequent for better live detection)
+  useEffect(() => {
+    if (session?.user?.role === "COACH" && session.user.id === teacherId) {
+      const pollInterval = setInterval(() => {
+        fetchMeetings();
+      }, 15000); // Poll every 15 seconds for more real-time updates
+
+      return () => clearInterval(pollInterval);
     }
   }, [session, teacherId]);
 
@@ -206,6 +234,7 @@ export default function TeacherDashboard() {
     try {
       await navigator.clipboard.writeText(text);
       setCopiedUrls(prev => new Set([...prev, meetingId]));
+      toast.success("Meeting link copied to clipboard!");
       // Remove the copied state after 2 seconds
       setTimeout(() => {
         setCopiedUrls(prev => {
@@ -216,29 +245,142 @@ export default function TeacherDashboard() {
       }, 2000);
     } catch (error) {
       console.error('Failed to copy URL:', error);
-      alert('Failed to copy URL to clipboard');
+      toast.error('Failed to copy URL to clipboard');
     }
   };
 
   const fetchMeetings = async () => {
     try {
-      const response = await fetch('/api/zoom/meetings?type=upcoming');
-      if (response.ok) {
-        const fetchedMeetings = await response.json();
-        // Ensure fetchedMeetings is an array
-        if (Array.isArray(fetchedMeetings)) {
-          setMeetings(fetchedMeetings);
-        } else {
-          console.warn("Meetings API returned non-array data:", fetchedMeetings);
-          setMeetings([]);
+      console.log("Fetching meetings...");
+      // Fetch all types of meetings from Zoom API
+      const [scheduledResponse, liveResponse] = await Promise.allSettled([
+        fetch(`/api/zoom/meetings?type=scheduled`),
+        fetch(`/api/zoom/meetings?type=live`)
+      ]);
+
+      let allMeetings: ZoomMeeting[] = [];
+
+      // Process scheduled meetings
+      if (scheduledResponse.status === 'fulfilled' && scheduledResponse.value.ok) {
+        const scheduledData = await scheduledResponse.value.json();
+        console.log("Scheduled meetings data:", scheduledData);
+        if (scheduledData.meetings && Array.isArray(scheduledData.meetings)) {
+          allMeetings = [...allMeetings, ...scheduledData.meetings];
         }
       } else {
-        console.warn("Failed to fetch meetings:", response.status);
-        setMeetings([]);
+        console.warn("Failed to fetch scheduled meetings:", scheduledResponse);
       }
+
+      // Process live meetings
+      if (liveResponse.status === 'fulfilled' && liveResponse.value.ok) {
+        const liveData = await liveResponse.value.json();
+        console.log("Live meetings data:", liveData);
+        if (liveData.meetings && Array.isArray(liveData.meetings)) {
+          allMeetings = [...allMeetings, ...liveData.meetings];
+        }
+      } else {
+        console.warn("Failed to fetch live meetings:", liveResponse);
+      }
+
+      // Remove duplicates (same meeting ID)
+      const uniqueMeetings = allMeetings.filter((meeting, index, self) => 
+        index === self.findIndex(m => m.id === meeting.id)
+      );
+
+      // Filter and sort meetings
+      const now = new Date();
+      const upcomingMeetings = uniqueMeetings
+        .filter(meeting => {
+          // Always include meetings that are explicitly live, regardless of start_time
+          if (meeting.status === 'started' || meeting.status === 'live') {
+            return true;
+          }
+          
+          // If there's no start time for a non-live meeting, it's invalid for this list.
+          if (!meeting.start_time) {
+            return false;
+          }
+
+          const meetingTime = new Date(meeting.start_time);
+          
+          // Check for invalid date from start_time
+          if (isNaN(meetingTime.getTime())) {
+            console.warn(`Invalid start_time for meeting, skipping:`, meeting);
+            return false;
+          }
+
+          const endTime = new Date(meetingTime.getTime() + (meeting.duration * 60 * 1000));
+          // Include meetings in waiting, future meetings, or meetings currently in progress
+          const isRelevant = meeting.status === 'waiting' || meetingTime >= now || (meetingTime <= now && endTime > now);
+          
+          console.log(`Meeting ${meeting.topic}: status=${meeting.status}, relevant=${isRelevant}, start=${meetingTime.toISOString()}`);
+          return isRelevant;
+        })
+        .sort((a, b) => {
+          // Sort live meetings first, then by start time
+          if (a.status === 'started' || a.status === 'live') return -1;
+          if (b.status === 'started' || b.status === 'live') return 1;
+          return new Date(a.start_time).getTime() - new Date(b.start_time).getTime();
+        });
+
+      console.log("Final upcoming meetings:", upcomingMeetings);
+      setMeetings(upcomingMeetings);
     } catch (error) {
       console.error("Error fetching meetings:", error);
       setMeetings([]);
+    }
+  };
+
+  const fetchMeetingHistory = async () => {
+    try {
+      console.log("Fetching meeting history...");
+      // Fetch all meetings and filter for past ones
+      const response = await fetch(`/api/zoom/meetings?type=scheduled`);
+      if (response.ok) {
+        const data = await response.json();
+        console.log("Meeting history raw data:", data);
+        if (data.meetings && Array.isArray(data.meetings)) {
+          const now = new Date();
+          const pastMeetings = data.meetings
+            .filter((meeting: any) => {
+              const meetingTime = new Date(meeting.start_time);
+              const endTime = new Date(meetingTime.getTime() + (meeting.duration * 60 * 1000));
+              // Only include meetings that have ended
+              const isPast = endTime < now && meeting.status !== 'waiting' && meeting.status !== 'started';
+              console.log(`History Meeting ${meeting.topic}: status=${meeting.status}, isPast=${isPast}, end=${endTime.toISOString()}`);
+              return isPast;
+            })
+            .sort((a: any, b: any) => new Date(b.start_time).getTime() - new Date(a.start_time).getTime());
+          
+          console.log("Final meeting history:", pastMeetings);
+          setMeetingHistory(pastMeetings);
+        } else {
+          console.log("No meetings found in history data");
+          setMeetingHistory([]);
+        }
+      } else {
+        console.warn("Failed to fetch meeting history:", response.status);
+        setMeetingHistory([]);
+      }
+    } catch (error) {
+      console.error("Error fetching meeting history:", error);
+      setMeetingHistory([]);
+    }
+  };
+
+  const fetchMeetingAnalytics = async () => {
+    try {
+      const response = await fetch(`/api/meetings/analytics?teacherId=${teacherId}&timeRange=30`);
+      if (response.ok) {
+        const analytics = await response.json();
+        setMeetingAnalytics(analytics);
+      } else {
+        console.warn("Failed to fetch meeting analytics:", response.status);
+        setMeetingAnalytics(null);
+      }
+    } catch (error) {
+      console.error("Error fetching meeting analytics:", error);
+      setMeetingAnalytics(null);
     }
   };
 
@@ -267,22 +409,33 @@ export default function TeacherDashboard() {
       
       const meeting = await response.json();
       if (meeting && meeting.start_url) {
-        setMeetings(prev => Array.isArray(prev) ? [...prev, meeting] : [meeting]);
+        // Optimistically add to meetings
+        setMeetings(prev => [meeting, ...prev]);
         
         // Open meeting in new tab
         window.open(meeting.start_url, '_blank');
         
         const courseInfo = courseId ? courses.find(c => c.id === courseId) : null;
         const message = courseInfo 
-          ? `Instant meeting created for ${courseInfo.title}! Students can join at: ${meeting.join_url}`
-          : `Instant meeting created! Students can join at: ${meeting.join_url}`;
-        alert(message);
+          ? `Instant meeting created for ${courseInfo.title}!`
+          : `Instant meeting created!`;
+          
+        toast.success(message, {
+          description: `Students can join at: ${meeting.join_url}`,
+          action: {
+            label: "Copy Link",
+            onClick: () => copyToClipboard(meeting.join_url, meeting.id.toString())
+          }
+        });
+        
+        // Set new meeting link for display
+        setNewMeetingLink(meeting.join_url);
       } else {
         throw new Error('Invalid meeting response');
       }
     } catch (error) {
       console.error("Error creating meeting:", error);
-      alert("Failed to create meeting. Please try again.");
+      toast.error("Failed to create meeting. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -314,19 +467,33 @@ export default function TeacherDashboard() {
       
       const meeting = await response.json();
       if (meeting && meeting.join_url) {
-        setMeetings(prev => Array.isArray(prev) ? [...prev, meeting] : [meeting]);
+        // Optimistically add to meetings
+        setMeetings(prev => [meeting, ...prev]);
         
         const courseInfo = courseId ? courses.find(c => c.id === courseId) : null;
         const message = courseInfo 
-          ? `Meeting scheduled for ${courseInfo.title}! Join URL: ${meeting.join_url}`
-          : `Meeting scheduled successfully! Join URL: ${meeting.join_url}`;
-        alert(message);
+          ? `Meeting scheduled for ${courseInfo.title}!`
+          : `Meeting scheduled successfully!`;
+          
+        toast.success(message, {
+          description: `Join URL: ${meeting.join_url}`,
+          action: {
+            label: "Copy Link",
+            onClick: () => copyToClipboard(meeting.join_url, meeting.id.toString())
+          }
+        });
+        
+        // Set new meeting link for display
+        setNewMeetingLink(meeting.join_url);
+        
+        // Close the dialog
+        setIsMeetingDialogOpen(false);
       } else {
         throw new Error('Invalid meeting response');
       }
     } catch (error) {
       console.error("Error scheduling meeting:", error);
-      alert("Failed to schedule meeting. Please try again.");
+      toast.error("Failed to schedule meeting. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -336,7 +503,7 @@ export default function TeacherDashboard() {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <Loader2 className="animate-spin h-12 w-12 text-blue-600 mx-auto mb-4" />
           <p className="text-muted-foreground">Loading dashboard...</p>
         </div>
       </div>
@@ -355,14 +522,14 @@ export default function TeacherDashboard() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-8 max-w-7xl">
+    <div className="container mx-auto px-2 sm:px-4 py-6 max-w-7xl">
       {/* Professional Header Section */}
-      <div className="bg-gradient-to-r from-blue-600 to-purple-600 rounded-lg p-8 mb-8 text-white">
-        <div className="flex flex-col md:flex-row items-start md:items-center gap-6">
+      <div className="bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl p-6 mb-6 text-white">
+        <div className="flex flex-col md:flex-row items-start md:items-center gap-4">
           <div className="relative">
-            <Avatar className="h-24 w-24 border-4 border-white shadow-lg">
+            <Avatar className="h-20 w-20 md:h-24 md:w-24 border-4 border-white shadow-lg">
               <AvatarImage src={profile.image} alt={profile.name} />
-              <AvatarFallback className="text-2xl bg-white text-gray-700">
+              <AvatarFallback className="text-xl md:text-2xl bg-white text-gray-700">
                 {profile.name?.charAt(0) || "T"}
               </AvatarFallback>
             </Avatar>
@@ -374,17 +541,19 @@ export default function TeacherDashboard() {
           </div>
           
           <div className="flex-1">
-            <div className="flex items-center gap-3 mb-2">
-              <h1 className="text-3xl font-bold">{profile.name}</h1>
+            <div className="flex flex-wrap items-center gap-3 mb-2">
+              <h1 className="text-2xl md:text-3xl font-bold">{profile.name}</h1>
               <div className="flex items-center bg-yellow-500 px-2 py-1 rounded text-sm">
                 <Star className="h-4 w-4 mr-1" />
                 {profile.rating.toFixed(1)}
               </div>
             </div>
             
-            <p className="text-blue-100 mb-3 max-w-2xl">{profile.bio || "UPSC Coach & Subject Expert"}</p>
+            <p className="text-blue-100 mb-3 max-w-2xl text-sm md:text-base">
+              {profile.bio || "UPSC Coach & Subject Expert"}
+            </p>
             
-            <div className="flex flex-wrap gap-2 mb-4">
+            <div className="flex flex-wrap gap-2 mb-3">
               {profile.specialization.slice(0, 3).map((spec, index) => (
                 <Badge key={index} variant="secondary" className="bg-white/20 text-white border-white/30">
                   {spec}
@@ -392,17 +561,17 @@ export default function TeacherDashboard() {
               ))}
             </div>
             
-            <div className="flex flex-wrap gap-4 text-sm">
+            <div className="flex flex-wrap gap-3 text-xs md:text-sm">
               <div className="flex items-center gap-1">
-                <Users className="h-4 w-4" />
+                <Users className="h-3 w-3 md:h-4 md:w-4" />
                 <span>{stats.totalStudents} Students</span>
               </div>
               <div className="flex items-center gap-1">
-                <BookOpen className="h-4 w-4" />
+                <BookOpen className="h-3 w-3 md:h-4 md:w-4" />
                 <span>{stats.totalCourses} Courses</span>
               </div>
               <div className="flex items-center gap-1">
-                <Calendar className="h-4 w-4" />
+                <Calendar className="h-3 w-3 md:h-4 md:w-4" />
                 <span>Since {new Date(profile.joinedAt).getFullYear()}</span>
               </div>
             </div>
@@ -410,73 +579,102 @@ export default function TeacherDashboard() {
         </div>
       </div>
 
+      {/* New Meeting Link Banner */}
+      {newMeetingLink && (
+        <div className="bg-green-100 border-l-4 border-green-500 text-green-700 p-4 mb-6 rounded-lg flex flex-col sm:flex-row justify-between items-start sm:items-center">
+          <div className="flex-1 mb-2 sm:mb-0">
+            <p className="font-medium">New Meeting Created!</p>
+            <p className="text-sm truncate max-w-[90vw]">Join URL: {newMeetingLink}</p>
+          </div>
+          <div className="flex gap-2">
+            <Button 
+              size="sm" 
+              variant="outline"
+              onClick={() => copyToClipboard(newMeetingLink, "new-meeting")}
+              className="text-green-700 border-green-500 hover:bg-green-200"
+            >
+              <Copy className="h-4 w-4 mr-1" />
+              Copy Link
+            </Button>
+            <Button 
+              size="sm" 
+              variant="ghost"
+              onClick={() => setNewMeetingLink(null)}
+            >
+              Dismiss
+            </Button>
+          </div>
+        </div>
+      )}
+
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-        <Card>
-          <CardContent className="p-6">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+        <Card className="shadow-sm">
+          <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-muted-foreground">Total Courses</p>
-                <p className="text-2xl font-bold">{stats.totalCourses}</p>
+                <p className="text-xs md:text-sm font-medium text-muted-foreground">Courses</p>
+                <p className="text-lg md:text-2xl font-bold">{stats.totalCourses}</p>
               </div>
-              <BookOpen className="h-8 w-8 text-blue-600" />
+              <BookOpen className="h-6 w-6 md:h-8 md:w-8 text-blue-600" />
             </div>
           </CardContent>
         </Card>
         
-        <Card>
-          <CardContent className="p-6">
+        <Card className="shadow-sm">
+          <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-muted-foreground">Total Students</p>
-                <p className="text-2xl font-bold">{stats.totalStudents}</p>
+                <p className="text-xs md:text-sm font-medium text-muted-foreground">Students</p>
+                <p className="text-lg md:text-2xl font-bold">{stats.totalStudents}</p>
               </div>
-              <Users className="h-8 w-8 text-green-600" />
+              <Users className="h-6 w-6 md:h-8 md:w-8 text-green-600" />
             </div>
           </CardContent>
         </Card>
         
-        <Card>
-          <CardContent className="p-6">
+        <Card className="shadow-sm">
+          <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-muted-foreground">Total Revenue</p>
-                <p className="text-2xl font-bold">₹{stats.totalRevenue.toLocaleString()}</p>
+                <p className="text-xs md:text-sm font-medium text-muted-foreground">Revenue</p>
+                <p className="text-lg md:text-2xl font-bold">₹{stats.totalRevenue.toLocaleString()}</p>
               </div>
-              <IndianRupee className="h-8 w-8 text-yellow-600" />
+              <IndianRupee className="h-6 w-6 md:h-8 md:w-8 text-yellow-600" />
             </div>
           </CardContent>
         </Card>
         
-        <Card>
-          <CardContent className="p-6">
+        <Card className="shadow-sm">
+          <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-muted-foreground">Published Courses</p>
-                <p className="text-2xl font-bold">{stats.publishedCourses}</p>
+                <p className="text-xs md:text-sm font-medium text-muted-foreground">Published</p>
+                <p className="text-lg md:text-2xl font-bold">{stats.publishedCourses}</p>
               </div>
-              <TrendingUp className="h-8 w-8 text-purple-600" />
+              <TrendingUp className="h-6 w-6 md:h-8 md:w-8 text-purple-600" />
             </div>
           </CardContent>
         </Card>
       </div>
 
       {/* Main Content Tabs */}
-      <Tabs defaultValue="overview" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="courses">Courses</TabsTrigger>
-          <TabsTrigger value="meetings">Meetings</TabsTrigger>
-          <TabsTrigger value="profile">Profile</TabsTrigger>
+      <Tabs defaultValue="overview" className="space-y-4">
+        <TabsList className="flex w-full overflow-x-auto">
+          <TabsTrigger value="overview" className="text-xs sm:text-sm px-3 py-2">Overview</TabsTrigger>
+          <TabsTrigger value="courses" className="text-xs sm:text-sm px-3 py-2">Courses</TabsTrigger>
+          <TabsTrigger value="meetings" className="text-xs sm:text-sm px-3 py-2">Meetings</TabsTrigger>
+          <TabsTrigger value="analytics" className="text-xs sm:text-sm px-3 py-2">Analytics</TabsTrigger>
+          <TabsTrigger value="profile" className="text-xs sm:text-sm px-3 py-2">Profile</TabsTrigger>
         </TabsList>
 
         {/* Overview Tab */}
-        <TabsContent value="overview" className="space-y-6">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <TabsContent value="overview" className="space-y-4">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {/* Quick Actions */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
+            <Card className="shadow-sm">
+              <CardHeader className="pb-4">
+                <CardTitle className="flex items-center gap-2 text-lg">
                   <PlusCircle className="h-5 w-5" />
                   Quick Actions
                 </CardTitle>
@@ -507,7 +705,7 @@ export default function TeacherDashboard() {
                       Schedule Meeting
                     </Button>
                   </DialogTrigger>
-                  <DialogContent>
+                  <DialogContent className="max-w-[95vw] sm:max-w-md">
                     <DialogHeader>
                       <DialogTitle>Schedule a Meeting</DialogTitle>
                       <DialogDescription>
@@ -516,16 +714,19 @@ export default function TeacherDashboard() {
                     </DialogHeader>
                     
                     <form 
-                      onSubmit={(e) => {
+                      onSubmit={async (e) => {
                         e.preventDefault();
                         const formData = new FormData(e.target as HTMLFormElement);
                         const topic = formData.get('topic') as string;
                         const startTime = formData.get('startTime') as string;
                         const duration = parseInt(formData.get('duration') as string);
-                        const courseId = formData.get('courseId') as string;
+                        const rawCourseId = formData.get('courseId') as string;
+                        const courseId = rawCourseId && rawCourseId !== 'none' ? rawCourseId : undefined;
                         
-                        handleScheduleMeeting(topic, startTime, duration, courseId || undefined);
+                        // Schedule meeting and refresh list
+                        await handleScheduleMeeting(topic, startTime, duration, courseId);
                         setIsMeetingDialogOpen(false);
+                        fetchMeetings();
                       }}
                       className="space-y-4"
                     >
@@ -538,10 +739,11 @@ export default function TeacherDashboard() {
                         <Label htmlFor="courseId">Course (Optional)</Label>
                         <Select name="courseId">
                           <SelectTrigger>
-                            <SelectValue placeholder="Select course or leave blank for general meeting" />
+                            <SelectValue placeholder="Select course or leave blank" />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="">General Meeting</SelectItem>
+                            {/* Use non-empty value to support placeholder clearing */}
+                            <SelectItem value="none">General Meeting</SelectItem>
                             {courses.filter(c => c.status === 'published').map((course) => (
                               <SelectItem key={course.id} value={course.id}>
                                 {course.title}
@@ -577,6 +779,7 @@ export default function TeacherDashboard() {
                       </div>
                       
                       <Button type="submit" className="w-full" disabled={loading}>
+                        {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                         {loading ? 'Scheduling...' : 'Schedule Meeting'}
                       </Button>
                     </form>
@@ -586,18 +789,18 @@ export default function TeacherDashboard() {
             </Card>
 
             {/* Recent Activity */}
-            <Card>
-              <CardHeader>
+            <Card className="shadow-sm">
+              <CardHeader className="pb-4">
                 <CardTitle>Recent Activity</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="space-y-4">
-                  {courses.slice(0, 3).map((course, index) => (
+                <div className="space-y-3">
+                  {courses.slice(0, 3).map((course) => (
                     <div key={course.id} className="flex items-center gap-3 p-2 rounded-lg border">
                       <div className="w-2 h-2 bg-blue-600 rounded-full"></div>
-                      <div className="flex-1">
-                        <p className="text-sm font-medium">{course.title}</p>
-                        <p className="text-xs text-muted-foreground">
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium truncate">{course.title}</p>
+                        <p className="text-xs text-muted-foreground truncate">
                           {course.enrolledCount} students enrolled
                         </p>
                       </div>
@@ -608,8 +811,8 @@ export default function TeacherDashboard() {
                   ))}
                   
                   {courses.length === 0 && (
-                    <div className="text-center py-8">
-                      <BookOpen className="h-12 w-12 mx-auto mb-2 text-muted-foreground" />
+                    <div className="text-center py-6">
+                      <BookOpen className="h-10 w-10 mx-auto mb-2 text-muted-foreground" />
                       <p className="text-sm text-muted-foreground">No courses created yet</p>
                       <Link href="/dashboard/teacher/create-course">
                         <Button className="mt-2" size="sm">Create Your First Course</Button>
@@ -623,20 +826,20 @@ export default function TeacherDashboard() {
         </TabsContent>
 
         {/* Courses Tab */}
-        <TabsContent value="courses" className="space-y-6">
-          <div className="flex justify-between items-center">
-            <h2 className="text-2xl font-bold">My Courses</h2>
+        <TabsContent value="courses" className="space-y-4">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+            <h2 className="text-xl font-bold">My Courses</h2>
             <Link href="/dashboard/teacher/create-course">
-              <Button>
+              <Button className="w-full sm:w-auto">
                 <PlusCircle className="h-4 w-4 mr-2" />
                 Create New Course
               </Button>
             </Link>
           </div>
           
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {courses.map((course) => (
-              <Card key={course.id} className="overflow-hidden">
+              <Card key={course.id} className="overflow-hidden shadow-sm hover:shadow-md transition-shadow">
                 <div className="aspect-video relative bg-gray-100">
                   {course.image ? (
                     <Image
@@ -647,7 +850,7 @@ export default function TeacherDashboard() {
                     />
                   ) : (
                     <div className="flex items-center justify-center h-full">
-                      <BookOpen className="h-12 w-12 text-muted-foreground" />
+                      <BookOpen className="h-10 w-10 text-muted-foreground" />
                     </div>
                   )}
                   
@@ -695,7 +898,7 @@ export default function TeacherDashboard() {
           
           {courses.length === 0 && (
             <Card>
-              <CardContent className="p-8 text-center">
+              <CardContent className="p-6 text-center">
                 <BookOpen className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
                 <h3 className="text-lg font-semibold mb-2">No courses yet</h3>
                 <p className="text-muted-foreground mb-4">Create your first course to start teaching students.</p>
@@ -711,93 +914,435 @@ export default function TeacherDashboard() {
         </TabsContent>
 
         {/* Meetings Tab */}
-        <TabsContent value="meetings" className="space-y-6">
-          <div className="flex justify-between items-center">
-            <h2 className="text-2xl font-bold">Zoom Meetings</h2>
-            <div className="flex gap-2">
-              <Button onClick={() => handleCreateInstantMeeting("Quick Class")} disabled={loading}>
+        <TabsContent value="meetings" className="space-y-4">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+            <h2 className="text-xl font-bold">Zoom Meetings</h2>
+            <div className="flex flex-wrap gap-2 w-full sm:w-auto">
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                onClick={() => {
+                  setLoading(true);
+                  Promise.all([fetchMeetings(), fetchMeetingHistory()]).finally(() => {
+                    setLoading(false);
+                  });
+                }}
+                disabled={loading}
+                className="w-full sm:w-auto"
+              >
+                {loading ? (
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                ) : (
+                  <Clock className="h-4 w-4 mr-2" />
+                )}
+                {loading ? 'Refreshing...' : 'Refresh'}
+              </Button>
+              <Button 
+                onClick={() => handleCreateInstantMeeting("Quick Class")} 
+                disabled={loading}
+                className="w-full sm:w-auto"
+              >
                 <Video className="h-4 w-4 mr-2" />
                 Instant Meeting
               </Button>
-              <Button variant="outline" onClick={() => setIsMeetingDialogOpen(true)}>
+              <Button 
+                variant="outline" 
+                onClick={() => setIsMeetingDialogOpen(true)}
+                className="w-full sm:w-auto"
+              >
                 <Calendar className="h-4 w-4 mr-2" />
                 Schedule Meeting
               </Button>
             </div>
           </div>
           
-          <div className="grid gap-4">
-            {Array.isArray(meetings) && meetings.map((meeting) => (
-              <Card key={meeting.id}>
-                <CardContent className="p-4">
-                  <div className="flex items-center justify-between">
-                    <div className="flex-1">
-                      <h3 className="font-semibold">{meeting.topic}</h3>
-                      <div className="flex items-center gap-4 text-sm text-muted-foreground mt-1">
-                        <div className="flex items-center gap-1">
-                          <Calendar className="h-4 w-4" />
-                          {new Date(meeting.start_time).toLocaleDateString()}
+          {/* Live & Upcoming Meetings */}
+          <div className="space-y-6">
+            {/* Live Meetings Section */}
+            {meetings.filter(m => m.status === 'started' || m.status === 'live').length > 0 && (
+              <div className="space-y-4">
+                <div className="flex items-center gap-2">
+                  <div className="w-3 h-3 bg-red-500 rounded-full animate-pulse"></div>
+                  <h3 className="text-lg font-semibold text-red-600">Live Meetings</h3>
+                </div>
+                <div className="grid gap-4">
+                  {meetings.filter(m => m.status === 'started' || m.status === 'live').map((meeting) => (
+                    <Card key={`live-${meeting.id}`} className="border-l-4 border-l-red-500 shadow-md bg-red-50">
+                      <CardContent className="p-4 sm:p-6">
+                        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                          <div className="flex-1">
+                            <div className="flex items-start gap-3 mb-3">
+                              <div className="flex-shrink-0">
+                                <div className="w-10 h-10 bg-red-100 rounded-lg flex items-center justify-center">
+                                  <Video className="h-5 w-5 text-red-600" />
+                                </div>
+                              </div>
+                              <div className="min-w-0">
+                                <h3 className="font-semibold text-base sm:text-lg truncate">{meeting.topic}</h3>
+                                <p className="text-xs sm:text-sm text-muted-foreground truncate">
+                                  {meeting.course?.title || 'General Meeting'}
+                                </p>
+                                <div className="flex flex-wrap gap-2 mt-1">
+                                  <Badge variant="default" className="text-xs bg-red-600 text-white animate-pulse">
+                                    🔴 LIVE NOW
+                                  </Badge>
+                                  {meeting.isInstant && (
+                                    <Badge variant="secondary" className="text-xs">
+                                      📹 Instant
+                                    </Badge>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                            
+                            <div className="flex flex-wrap gap-3 text-xs sm:text-sm text-muted-foreground mb-3">
+                              <div className="flex items-center gap-1">
+                                <Calendar className="h-3 w-3 sm:h-4 sm:w-4" />
+                                <span>
+                                  {new Date(meeting.start_time).toLocaleDateString('en-US', {
+                                    weekday: 'short',
+                                    month: 'short',
+                                    day: 'numeric',
+                                  })}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-1">
+                                <Clock className="h-3 w-3 sm:h-4 sm:w-4" />
+                                <span>
+                                  Started: {new Date(meeting.start_time).toLocaleTimeString('en-US', {
+                                    hour: '2-digit',
+                                    minute: '2-digit'
+                                  })} ({meeting.duration} min)
+                                </span>
+                              </div>
+                            </div>
+
+                            {/* Meeting Links Section */}
+                            <div className="bg-red-100 rounded-lg p-3 mb-3">
+                              <div className="flex items-center justify-between mb-2">
+                                <h4 className="font-medium text-xs sm:text-sm text-red-800">Meeting Links:</h4>
+                                <Button 
+                                  variant="link" 
+                                  size="sm"
+                                  onClick={() => copyToClipboard(meeting.join_url, meeting.id.toString())}
+                                  className="text-xs text-red-600"
+                                >
+                                  {copiedUrls.has(meeting.id.toString()) ? (
+                                    <>
+                                      <Check className="h-3 w-3 sm:h-4 sm:w-4 mr-1 text-green-600" />
+                                      Copied
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Copy className="h-3 w-3 sm:h-4 sm:w-4 mr-1" />
+                                      Copy Link
+                                    </>
+                                  )}
+                                </Button>
+                              </div>
+                              
+                              <div className="space-y-2 text-xs">
+                                <div>
+                                  <div className="bg-white p-2 rounded border font-mono break-all text-xs">
+                                    {meeting.join_url}
+                                  </div>
+                                </div>
+                                {meeting.password && (
+                                  <div className="flex items-center gap-2">
+                                    <span className="font-medium">Password:</span>
+                                    <code className="bg-gray-200 px-2 py-1 rounded">
+                                      {meeting.password}
+                                    </code>
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                          
+                          <div className="flex flex-col gap-2 w-full sm:w-auto">
+                            <Button
+                              size="sm"
+                              onClick={() => window.open(meeting.start_url, '_blank')}
+                              className="bg-red-600 hover:bg-red-700 w-full sm:w-auto animate-pulse"
+                            >
+                              <Video className="h-4 w-4 mr-2" />
+                              Join Live Meeting
+                            </Button>
+                            
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => copyToClipboard(meeting.join_url, meeting.id.toString())}
+                              className="w-full sm:w-auto border-red-300"
+                            >
+                              {copiedUrls.has(meeting.id.toString()) ? (
+                                <>
+                                  <Check className="h-4 w-4 mr-2 text-green-600" />
+                                  Copied!
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="h-4 w-4 mr-2" />
+                                  Copy Join Link
+                                </>
+                              )}
+                            </Button>
+                          </div>
                         </div>
-                        <div className="flex items-center gap-1">
-                          <Clock className="h-4 w-4" />
-                          {meeting.duration} min
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Scheduled/Upcoming Meetings Section */}
+            <div className="space-y-4">
+              <h3 className="text-lg font-semibold">Scheduled Meetings</h3>
+              <div className="grid gap-4">
+                {meetings.filter(m => m.status !== 'started' && m.status !== 'live').length > 0 ? 
+                  meetings.filter(m => m.status !== 'started' && m.status !== 'live').map((meeting) => (
+                    <Card key={meeting.id} className="border-l-4 border-l-blue-600 shadow-sm">
+                      <CardContent className="p-4 sm:p-6">
+                        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                          <div className="flex-1">
+                            <div className="flex items-start gap-3 mb-3">
+                              <div className="flex-shrink-0">
+                                <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
+                                  <Video className="h-5 w-5 text-blue-600" />
+                                </div>
+                              </div>
+                              <div className="min-w-0">
+                                <h3 className="font-semibold text-base sm:text-lg truncate">{meeting.topic}</h3>
+                                <p className="text-xs sm:text-sm text-muted-foreground truncate">
+                                  {meeting.course?.title || 'General Meeting'}
+                                </p>
+                                <div className="flex flex-wrap gap-2 mt-1">
+                                  {meeting.isInstant ? (
+                                    <Badge variant="default" className="text-xs bg-green-600">
+                                      📹 Instant
+                                    </Badge>
+                                  ) : (
+                                    <Badge variant="secondary" className="text-xs">
+                                      📅 Scheduled
+                                    </Badge>
+                                  )}
+                                  <Badge 
+                                    variant={
+                                      meeting.status === 'started' ? 'default' : 
+                                      meeting.status === 'waiting' ? 'secondary' : 
+                                      meeting.status === 'live' ? 'default' :
+                                      'outline'
+                                    }
+                                    className={`text-xs ${
+                                      meeting.status === 'started' || meeting.status === 'live' ? 'bg-red-600 text-white' :
+                                      meeting.status === 'waiting' ? 'bg-yellow-500 text-white' :
+                                      ''
+                                    }`}
+                                  >
+                                    {meeting.status === 'started' || meeting.status === 'live' ? '🔴 Live Now' : 
+                                     meeting.status === 'waiting' ? '⏰ Waiting Room' : 
+                                     new Date(meeting.start_time) > new Date() ? '📅 Scheduled' :
+                                     '✅ Completed'}
+                                  </Badge>
+                                </div>
+                              </div>
+                            </div>
+                            
+                            <div className="flex flex-wrap gap-3 text-xs sm:text-sm text-muted-foreground mb-3">
+                              <div className="flex items-center gap-1">
+                                <Calendar className="h-3 w-3 sm:h-4 sm:w-4" />
+                                <span>
+                                  {new Date(meeting.start_time).toLocaleDateString('en-US', {
+                                    weekday: 'short',
+                                    month: 'short',
+                                    day: 'numeric',
+                                  })}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-1">
+                                <Clock className="h-3 w-3 sm:h-4 sm:w-4" />
+                                <span>
+                                  {new Date(meeting.start_time).toLocaleTimeString('en-US', {
+                                    hour: '2-digit',
+                                    minute: '2-digit'
+                                  })} ({meeting.duration} min)
+                                </span>
+                              </div>
+                            </div>
+
+                            {/* Meeting Links Section */}
+                            <div className="bg-blue-50 rounded-lg p-3 mb-3">
+                              <div className="flex items-center justify-between mb-2">
+                                <h4 className="font-medium text-xs sm:text-sm">Meeting Links:</h4>
+                                <Button 
+                                  variant="link" 
+                                  size="sm"
+                                  onClick={() => copyToClipboard(meeting.join_url, meeting.id.toString())}
+                                  className="text-xs text-blue-600"
+                                >
+                                  {copiedUrls.has(meeting.id.toString()) ? (
+                                    <>
+                                      <Check className="h-3 w-3 sm:h-4 sm:w-4 mr-1 text-green-600" />
+                                      Copied
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Copy className="h-3 w-3 sm:h-4 sm:w-4 mr-1" />
+                                      Copy All
+                                    </>
+                                  )}
+                                </Button>
+                              </div>
+                              
+                              <div className="space-y-2 text-xs">
+                                <div>
+                                  <div className="bg-white p-2 rounded border font-mono break-all text-xs">
+                                    {meeting.join_url}
+                                  </div>
+                                </div>
+                                {meeting.password && (
+                                  <div className="flex items-center gap-2">
+                                    <span className="font-medium">Password:</span>
+                                    <code className="bg-gray-200 px-2 py-1 rounded">
+                                      {meeting.password}
+                                    </code>
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                          
+                          <div className="flex flex-col gap-2 w-full sm:w-auto">
+                            <Button
+                              size="sm"
+                              onClick={() => window.open(meeting.start_url, '_blank')}
+                              className="bg-blue-600 hover:bg-blue-700 w-full sm:w-auto"
+                            >
+                              <Video className="h-4 w-4 mr-2" />
+                              Start Meeting
+                            </Button>
+                            
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => copyToClipboard(meeting.join_url, meeting.id.toString())}
+                              className="w-full sm:w-auto"
+                            >
+                              {copiedUrls.has(meeting.id.toString()) ? (
+                                <>
+                                  <Check className="h-4 w-4 mr-2 text-green-600" />
+                                  Copied!
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="h-4 w-4 mr-2" />
+                                  Copy Join Link
+                                </>
+                              )}
+                            </Button>
+                          </div>
                         </div>
-                        <Badge variant={meeting.status === "waiting" ? "secondary" : "default"}>
-                          {meeting.status}
-                        </Badge>
+                      </CardContent>
+                    </Card>
+                  )) : (
+                    <Card>
+                      <CardContent className="p-6 text-center">
+                        <Video className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
+                        <h3 className="text-lg font-semibold mb-2">No scheduled meetings</h3>
+                        <p className="text-sm text-muted-foreground">Create instant or scheduled meetings for your students.</p>
+                      </CardContent>
+                    </Card>
+                  )}
+              </div>
+            </div>
+          </div>
+
+          {/* Meeting History */}
+          <div className="space-y-4">
+            <h3 className="text-lg font-semibold">Meeting History</h3>
+            <div className="grid gap-4">
+              {meetingHistory.length > 0 ? meetingHistory.map((meeting) => (
+                <Card key={meeting.id} className="border-l-4 border-l-gray-400 shadow-sm">
+                  <CardContent className="p-4 sm:p-6">
+                    <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                      <div className="flex-1">
+                        <div className="flex items-start gap-3 mb-3">
+                          <div className="flex-shrink-0">
+                            <div className="w-10 h-10 bg-gray-100 rounded-lg flex items-center justify-center">
+                              <Video className="h-5 w-5 text-gray-600" />
+                            </div>
+                          </div>
+                          <div className="min-w-0">
+                            <h3 className="font-semibold text-base sm:text-lg truncate">{meeting.topic}</h3>
+                            <p className="text-xs sm:text-sm text-muted-foreground truncate">
+                              {meeting.course?.title || 'General Meeting'}
+                            </p>
+                            <div className="flex flex-wrap gap-2 mt-1">
+                              <Badge variant="outline" className="text-xs">
+                                📋 Completed
+                              </Badge>
+                              {meeting.participants && (
+                                <Badge variant="secondary" className="text-xs">
+                                  👥 {meeting.participants} joined
+                                </Badge>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                        
+                        <div className="flex flex-wrap gap-3 text-xs sm:text-sm text-muted-foreground">
+                          <div className="flex items-center gap-1">
+                            <Calendar className="h-3 w-3 sm:h-4 sm:w-4" />
+                            <span>
+                              {new Date(meeting.start_time).toLocaleDateString('en-US', {
+                                weekday: 'short',
+                                month: 'short',
+                                day: 'numeric',
+                              })}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-1">
+                            <Clock className="h-3 w-3 sm:h-4 sm:w-4" />
+                            <span>
+                              {new Date(meeting.start_time).toLocaleTimeString('en-US', {
+                                hour: '2-digit',
+                                minute: '2-digit'
+                              })} ({meeting.duration} min)
+                            </span>
+                          </div>
+                          {meeting.actual_duration && (
+                            <div className="flex items-center gap-1">
+                              <Clock className="h-3 w-3 sm:h-4 sm:w-4" />
+                              <span>Actual: {meeting.actual_duration} min</span>
+                            </div>
+                          )}
+                        </div>
                       </div>
                     </div>
-                    
-                    <div className="flex gap-2">
-                      <Button
-                        size="sm"
-                        onClick={() => window.open(meeting.start_url, '_blank')}
-                      >
-                        Start Meeting
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => copyToClipboard(meeting.join_url, meeting.id.toString())}
-                      >
-                        {copiedUrls.has(meeting.id.toString()) ? (
-                          <>
-                            <Check className="h-4 w-4 mr-2 text-green-600" />
-                            Copied!
-                          </>
-                        ) : (
-                          <>
-                            <Copy className="h-4 w-4 mr-2" />
-                            Copy Join URL
-                          </>
-                        )}
-                      </Button>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-            
-            {(!Array.isArray(meetings) || meetings.length === 0) && (
-              <Card>
-                <CardContent className="p-8 text-center">
-                  <Video className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
-                  <h3 className="text-lg font-semibold mb-2">No meetings scheduled</h3>
-                  <p className="text-sm text-muted-foreground">Create instant or scheduled meetings for your students.</p>
-                </CardContent>
-              </Card>
-            )}
+                  </CardContent>
+                </Card>
+              )) : (
+                <Card>
+                  <CardContent className="p-6 text-center">
+                    <Video className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
+                    <h3 className="text-lg font-semibold mb-2">No meeting history</h3>
+                    <p className="text-sm text-muted-foreground">Your completed meetings will appear here.</p>
+                  </CardContent>
+                </Card>
+              )}
+            </div>
           </div>
         </TabsContent>
 
         {/* Profile Tab */}
-        <TabsContent value="profile" className="space-y-6">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <TabsContent value="profile" className="space-y-4">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {/* Profile Information */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center justify-between">
-                  Profile Information
+            <Card className="shadow-sm">
+              <CardHeader className="pb-4">
+                <CardTitle className="flex flex-wrap items-center justify-between gap-3">
+                  <span>Profile Information</span>
                   <Button 
                     variant="outline" 
                     size="sm"
@@ -834,13 +1379,13 @@ export default function TeacherDashboard() {
                           const updatedProfile = await response.json();
                           setProfile(prev => ({ ...prev!, ...profileData }));
                           setIsEditingProfile(false);
-                          alert('Profile updated successfully!');
+                          toast.success('Profile updated successfully!');
                         } else {
                           throw new Error('Failed to update profile');
                         }
                       } catch (error) {
                         console.error('Error updating profile:', error);
-                        alert('Failed to update profile. Please try again.');
+                        toast.error('Failed to update profile. Please try again.');
                       } finally {
                         setLoading(false);
                       }
@@ -874,8 +1419,9 @@ export default function TeacherDashboard() {
                     
                     <div className="flex gap-2">
                       <Button type="submit" disabled={loading}>
+                        {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                         <Save className="h-4 w-4 mr-2" />
-                        {loading ? 'Updating...' : 'Save Changes'}
+                        {loading ? 'Saving...' : 'Save Changes'}
                       </Button>
                       <Button 
                         type="button" 
@@ -888,13 +1434,13 @@ export default function TeacherDashboard() {
                   </form>
                 ) : (
                   <div className="space-y-4">
-                    <div className="flex items-center space-x-4 mb-4">
-                      <Avatar className="h-16 w-16">
+                    <div className="flex items-center space-x-3 mb-4">
+                      <Avatar className="h-14 w-14">
                         <AvatarImage src={profile.image} alt={profile.name} />
                         <AvatarFallback>{profile.name?.charAt(0) || "T"}</AvatarFallback>
                       </Avatar>
                       <div>
-                        <h3 className="text-lg font-semibold">{profile.name}</h3>
+                        <h3 className="font-semibold">{profile.name}</h3>
                         <p className="text-sm text-muted-foreground">{profile.email}</p>
                       </div>
                     </div>
@@ -905,14 +1451,16 @@ export default function TeacherDashboard() {
                         <p className="text-sm text-muted-foreground">{profile.bio || "No bio provided"}</p>
                       </div>
                       
-                      <div>
-                        <Label className="text-sm font-medium">Phone</Label>
-                        <p className="text-sm text-muted-foreground">{profile.phone || "Not provided"}</p>
-                      </div>
-                      
-                      <div>
-                        <Label className="text-sm font-medium">Location</Label>
-                        <p className="text-sm text-muted-foreground">{profile.location || "Not provided"}</p>
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <Label className="text-sm font-medium">Phone</Label>
+                          <p className="text-sm text-muted-foreground">{profile.phone || "Not provided"}</p>
+                        </div>
+                        
+                        <div>
+                          <Label className="text-sm font-medium">Location</Label>
+                          <p className="text-sm text-muted-foreground">{profile.location || "Not provided"}</p>
+                        </div>
                       </div>
                       
                       <div>
@@ -926,8 +1474,8 @@ export default function TeacherDashboard() {
             </Card>
 
             {/* Profile Stats */}
-            <Card>
-              <CardHeader>
+            <Card className="shadow-sm">
+              <CardHeader className="pb-4">
                 <CardTitle>Profile Stats</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">

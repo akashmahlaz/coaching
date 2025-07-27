@@ -1,13 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
-import clientPromise from '@/lib/db';
+import { getDatabase } from '@/lib/db';
 
 export const runtime = 'nodejs';
 
 // GET /api/debug/collections - Debug endpoint to check database collections
 export async function GET(request: NextRequest) {
   try {
-    const client = await clientPromise;
-    const db = client.db("coaching");
+    const db = await getDatabase();
 
     // List all collections
     const collections = await db.listCollections().toArray();
