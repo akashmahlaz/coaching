@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/auth';
 import { getDatabase } from '@/lib/db';
 import { ObjectId } from 'mongodb';
+import { sendEnrollmentConfirmation } from '@/lib/email';
 
 export const runtime = 'nodejs';
 
@@ -146,6 +147,23 @@ export async function POST(request: NextRequest) {
         }
       }
     );
+
+    // Send enrollment confirmation email
+    try {
+      await sendEnrollmentConfirmation({
+        studentName: session.user.name || 'Student',
+        studentEmail: session.user.email,
+        courseTitle: course.title,
+        teacherName: course.teacherName || 'Instructor',
+        enrollmentDate: new Date(),
+        courseId: courseId,
+        paymentId: paymentId
+      });
+      console.log('Enrollment confirmation email sent successfully');
+    } catch (emailError) {
+      // Log email error but don't fail the enrollment
+      console.error('Failed to send enrollment confirmation email:', emailError);
+    }
 
     return NextResponse.json({
       message: 'Successfully enrolled in course',

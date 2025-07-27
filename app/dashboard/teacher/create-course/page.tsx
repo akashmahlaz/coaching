@@ -63,7 +63,7 @@ export default function CreateCourse() {
 
   // Syllabus table state with dynamic columns
   const [syllabusColumns, setSyllabusColumns] = useState<SyllabusColumn[]>([
-    { id: "module", name: "Module", width: "w-[150px]" },
+    { id: "Sr No.1", name: "Sr No.", width: "w-[150px]" },
     { id: "topic", name: "Topic", width: "w-[200px]" },
     { id: "duration", name: "Duration", width: "w-[120px]" },
     { id: "description", name: "Description" }
@@ -72,7 +72,7 @@ export default function CreateCourse() {
   const [syllabusTable, setSyllabusTable] = useState<SyllabusRow[]>([
     { 
       id: "1", 
-      module: "Module 1", 
+      module: "Sr No. 1", 
       topic: "Introduction", 
       duration: "2 hours", 
       description: "Basic concepts and overview" 
@@ -116,8 +116,8 @@ export default function CreateCourse() {
     
     // Initialize all column values for the new row
     syllabusColumns.forEach(col => {
-      if (col.id === "module") {
-        newRow[col.id] = `Module ${syllabusTable.length + 1}`;
+      if (col.id === "Sr No.1") {
+        newRow[col.id] = `Sr No. ${syllabusTable.length + 1}`;
       } else if (col.id === "topic") {
         newRow[col.id] = "New Topic";
       } else if (col.id === "duration") {
@@ -506,7 +506,7 @@ export default function CreateCourse() {
                   </CardHeader>
                   <CardContent className="space-y-4">
                     {/* Column Management */}
-                    <div className="bg-blue-50 p-4 rounded-lg space-y-3">
+                    <div className="bg-slate-600 p-4 rounded-lg space-y-3">
                       <h4 className="font-medium text-blue-900">🔧 Customize Table Columns</h4>
                       <p className="text-sm text-blue-700">Add or remove columns to customize your syllabus table</p>
                       <div className="flex flex-wrap gap-2 mb-3">
