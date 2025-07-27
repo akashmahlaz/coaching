@@ -204,30 +204,7 @@ export default async function Navbar() {
                     <span>Dashboard</span>
                   </Link>
                 </DropdownMenuItem>
-                
-                <DropdownMenuItem asChild>
-                  <Link href="/profile" className="flex items-center">
-                    <User className="mr-2 h-4 w-4" />
-                    <span>My Profile</span>
-                  </Link>
-                </DropdownMenuItem>
-                
-                {session.user?.role === "STUDENT" && (
-                  <>
-                    <DropdownMenuItem asChild>
-                      <Link href="/bookings" className="flex items-center">
-                        <Calendar className="mr-2 h-4 w-4" />
-                        <span>My Bookings</span>
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem asChild>
-                      <Link href="/payments" className="flex items-center">
-                        <CreditCard className="mr-2 h-4 w-4" />
-                        <span>Payments</span>
-                      </Link>
-                    </DropdownMenuItem>
-                  </>
-                )}
+               
                 
                 {session.user?.role === "COACH" && (
                   <DropdownMenuItem asChild>

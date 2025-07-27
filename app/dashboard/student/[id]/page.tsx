@@ -697,57 +697,63 @@ export default function StudentDashboard() {
                         {meeting.status === 'live' && (
                           <Button
                             size="sm"
-                            className="bg-red-600 hover:bg-red-700 text-white shadow-lg"
+                            className="bg-red-600 hover:bg-red-700 text-white shadow-lg text-xs sm:text-sm"
                             onClick={() => window.open(meeting.zoomData.join_url, '_blank')}
                           >
-                            <Video className="h-4 w-4 mr-2" />
-                            Join Live Class
+                            <Video className="h-3 w-3 sm:h-4 sm:w-4 mr-1 sm:mr-2" />
+                            <span className="hidden sm:inline">Join Live Class</span>
+                            <span className="sm:hidden">Join Live</span>
                           </Button>
                         )}
                         
                         {meeting.status === 'scheduled' && (
                           <Button
                             size="sm"
+                            className="text-xs sm:text-sm"
                             onClick={() => window.open(meeting.zoomData.join_url, '_blank')}
                           >
-                            <Video className="h-4 w-4 mr-2" />
-                            Join Meeting
+                            <Video className="h-3 w-3 sm:h-4 sm:w-4 mr-1 sm:mr-2" />
+                            <span className="hidden sm:inline">Join Meeting</span>
+                            <span className="sm:hidden">Join</span>
                           </Button>
                         )}
                         
                         <Button
                           variant="outline"
                           size="sm"
+                          className="text-xs sm:text-sm"
                           onClick={() => copyToClipboard(meeting.zoomData.join_url, meeting.id)}
                         >
                           {copiedUrls.has(meeting.id) ? (
                             <>
-                              <Check className="h-4 w-4 mr-2 text-green-600" />
-                              Copied!
+                              <Check className="h-3 w-3 sm:h-4 sm:w-4 mr-1 sm:mr-2 text-green-600" />
+                              <span className="hidden sm:inline">Copied!</span>
+                              <span className="sm:hidden">✓</span>
                             </>
                           ) : (
                             <>
-                              <Copy className="h-4 w-4 mr-2" />
-                              Copy Link
+                              <Copy className="h-3 w-3 sm:h-4 sm:w-4 mr-1 sm:mr-2" />
+                              <span className="hidden sm:inline">Copy Link</span>
+                              <span className="sm:hidden">Copy</span>
                             </>
                           )}
                         </Button>
                         
                         {meeting.zoomData.password && (
-                          <div className="mt-2 p-2 bg-muted rounded-lg">
+                          <div className="mt-2 p-2 sm:p-3 bg-muted rounded-lg w-full sm:w-auto">
                             <div className="text-xs font-medium text-foreground mb-1">Meeting Password</div>
-                            <div className="flex justify-between items-center">
-                              <span className="font-mono text-sm">{meeting.zoomData.password}</span>
+                            <div className="flex justify-between items-center gap-2">
+                              <span className="font-mono text-xs sm:text-sm truncate">{meeting.zoomData.password}</span>
                               <Button 
                                 variant="ghost" 
                                 size="icon" 
-                                className="h-6 w-6"
+                                className="h-5 w-5 sm:h-6 sm:w-6 flex-shrink-0"
                                 onClick={() => {
                                   navigator.clipboard.writeText(meeting.zoomData.password || '');
                                   toast.success("Password copied to clipboard!");
                                 }}
                               >
-                                <Copy className="h-3 w-3" />
+                                <Copy className="h-2 w-2 sm:h-3 sm:w-3" />
                               </Button>
                             </div>
                           </div>

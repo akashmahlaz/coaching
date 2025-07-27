@@ -86,7 +86,7 @@ export default function Footer() {
           </div>
         </div>
 
-        {/* Newsletter Subscription */}
+        {/* Newsletter Subscription
         <div className="border-t mt-12 pt-8">
           <div className="max-w-md mx-auto text-center">
             <h3 className="text-lg font-semibold mb-2">Stay Updated</h3>
@@ -102,7 +102,7 @@ export default function Footer() {
               <Button type="submit">Subscribe</Button>
             </div>
           </div>
-        </div>
+        </div> */}
 
         {/* Bottom Bar */}
         <div className="border-t mt-8 pt-6 flex flex-col md:flex-row justify-between items-center">
