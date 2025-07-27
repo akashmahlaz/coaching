@@ -5,9 +5,9 @@ import { zoomAPI, CreateMeetingRequest } from '@/lib/zoom'
 export const runtime = 'nodejs'
 
 interface RouteParams {
-  params: Promise<{
+  params: {
     meetingId: string
-  }>
+  }
 }
 
 // Get specific meeting
@@ -19,7 +19,6 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const { meetingId } = await params
     const meeting = await zoomAPI.getMeeting(meetingId)
     return NextResponse.json(meeting)
   } catch (error: any) {
@@ -40,7 +39,6 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const { meetingId } = await params
     const body = await request.json() as Partial<CreateMeetingRequest>
     await zoomAPI.updateMeeting(meetingId, body)
     
@@ -63,7 +61,6 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const { meetingId } = await params
     await zoomAPI.deleteMeeting(meetingId)
     return NextResponse.json({ success: true })
   } catch (error: any) {

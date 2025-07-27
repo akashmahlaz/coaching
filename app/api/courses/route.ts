@@ -66,7 +66,7 @@ export async function POST(request: NextRequest) {
     }
     
     const client = await clientPromise;
-    const db = client.db("coaching-upsc");
+    const db = client.db("coaching");
     
     const courseData = {
       title,
