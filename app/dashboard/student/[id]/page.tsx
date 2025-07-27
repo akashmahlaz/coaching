@@ -283,47 +283,47 @@ export default function StudentDashboard() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-8 max-w-7xl bg-background min-h-screen">
+    <div className="container mx-auto px-2 sm:px-4 py-4 sm:py-8 max-w-7xl bg-background min-h-screen">
       {/* Student Header */}
-      <div className="bg-gradient-to-r from-primary to-primary/90 rounded-2xl p-8 mb-8 text-primary-foreground shadow-xl">
-        <div className="flex flex-col md:flex-row items-start md:items-center gap-6">
+      <div className="bg-gradient-to-r from-primary to-primary/90 rounded-xl sm:rounded-2xl p-4 sm:p-6 lg:p-8 mb-4 sm:mb-6 lg:mb-8 text-primary-foreground shadow-xl">
+        <div className="flex flex-col lg:flex-row items-center lg:items-center gap-4 sm:gap-6">
           <div className="relative">
-            <Avatar className="h-24 w-24 border-4 border-primary/30 shadow-xl">
+            <Avatar className="h-16 w-16 sm:h-20 sm:w-20 lg:h-24 lg:w-24 border-4 border-primary/30 shadow-xl">
               <AvatarImage src={session?.user?.image || ""} alt={session?.user?.name || ""} />
-              <AvatarFallback className="text-2xl bg-background text-primary">
+              <AvatarFallback className="text-lg sm:text-xl lg:text-2xl bg-background text-primary">
                 {session?.user?.name?.charAt(0) || "S"}
               </AvatarFallback>
             </Avatar>
-            <div className="absolute -bottom-2 -right-2 bg-green-500 rounded-full p-1 border-2 border-background">
-              <ShieldCheck className="h-5 w-5 text-white" />
+            <div className="absolute -bottom-1 -right-1 sm:-bottom-2 sm:-right-2 bg-green-500 rounded-full p-1 border-2 border-background">
+              <ShieldCheck className="h-4 w-4 sm:h-5 sm:w-5 text-white" />
             </div>
           </div>
           
-          <div className="flex-1">
-            <h1 className="text-3xl font-bold mb-2">Welcome back, {session?.user?.name?.split(' ')[0]}!</h1>
-            <p className="text-primary/80 mb-4">Continue your UPSC preparation journey with Prudence IAS</p>
+          <div className="flex-1 text-center lg:text-left">
+            <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold mb-2">Welcome back, {session?.user?.name?.split(' ')[0]}!</h1>
+            <p className="text-primary/80 mb-3 sm:mb-4 text-sm sm:text-base">Continue your UPSC preparation journey with Prudence IAS</p>
             
-            <div className="flex flex-wrap gap-4 text-sm">
-              <div className="flex items-center gap-2 bg-primary/20 px-3 py-1 rounded-full">
-                <BookOpen className="h-4 w-4" />
-                {stats.totalCourses} Courses Enrolled
+            <div className="flex flex-wrap justify-center lg:justify-start gap-2 sm:gap-4 text-xs sm:text-sm">
+              <div className="flex items-center gap-1 sm:gap-2 bg-primary/20 px-2 sm:px-3 py-1 rounded-full whitespace-nowrap">
+                <BookOpen className="h-3 w-3 sm:h-4 sm:w-4" />
+                {stats.totalCourses} Courses
               </div>
-              <div className="flex items-center gap-2 bg-primary/20 px-3 py-1 rounded-full">
-                <Clock className="h-4 w-4" />
-                {stats.totalHours} Hours Studied
+              <div className="flex items-center gap-1 sm:gap-2 bg-primary/20 px-2 sm:px-3 py-1 rounded-full whitespace-nowrap">
+                <Clock className="h-3 w-3 sm:h-4 sm:w-4" />
+                {stats.totalHours} Hours
               </div>
-              <div className="flex items-center gap-2 bg-primary/20 px-3 py-1 rounded-full">
-                <Trophy className="h-4 w-4" />
+              <div className="flex items-center gap-1 sm:gap-2 bg-primary/20 px-2 sm:px-3 py-1 rounded-full whitespace-nowrap">
+                <Trophy className="h-3 w-3 sm:h-4 sm:w-4" />
                 {stats.certificates} Certificates
               </div>
             </div>
           </div>
           
-          <div className="relative bg-gradient-to-br from-primary/80 to-primary rounded-xl p-5 text-center shadow-lg">
-            <div className="absolute -top-3 left-1/2 transform -translate-x-1/2 bg-gradient-to-r from-amber-400 to-amber-500 text-foreground text-xs font-bold px-3 py-1 rounded-full">
+          <div className="relative bg-gradient-to-br from-primary/80 to-primary rounded-xl p-3 sm:p-4 lg:p-5 text-center shadow-lg w-full sm:w-auto max-w-xs">
+            <div className="absolute -top-2 sm:-top-3 left-1/2 transform -translate-x-1/2 bg-gradient-to-r from-amber-400 to-amber-500 text-foreground text-xs font-bold px-2 sm:px-3 py-1 rounded-full">
               Average Progress
             </div>
-            <div className="text-4xl font-bold text-background">{stats.averageProgress}%</div>
+            <div className="text-2xl sm:text-3xl lg:text-4xl font-bold text-background">{stats.averageProgress}%</div>
             <Progress 
               value={stats.averageProgress} 
               className="h-2 mt-3 bg-primary/30 [&>div]:bg-amber-400" 
@@ -333,58 +333,58 @@ export default function StudentDashboard() {
       </div>
 
       {/* Quick Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-        <Card className="border-0 shadow-lg rounded-2xl">
-          <CardContent className="p-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6 mb-4 sm:mb-6 lg:mb-8">
+        <Card className="border-0 shadow-lg rounded-xl sm:rounded-2xl">
+          <CardContent className="p-4 sm:p-5 lg:p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-muted-foreground">Enrolled Courses</p>
-                <p className="text-3xl font-bold text-primary">{stats.totalCourses}</p>
+                <p className="text-xs sm:text-sm font-medium text-muted-foreground">Enrolled Courses</p>
+                <p className="text-xl sm:text-2xl lg:text-3xl font-bold text-primary">{stats.totalCourses}</p>
               </div>
-              <div className="bg-primary/10 p-3 rounded-xl">
-                <BookOpen className="h-8 w-8 text-primary" />
+              <div className="bg-primary/10 p-2 sm:p-3 rounded-lg sm:rounded-xl">
+                <BookOpen className="h-5 w-5 sm:h-6 sm:w-6 lg:h-8 lg:w-8 text-primary" />
               </div>
             </div>
           </CardContent>
         </Card>
         
-        <Card className="border-0 shadow-lg rounded-2xl">
-          <CardContent className="p-6">
+        <Card className="border-0 shadow-lg rounded-xl sm:rounded-2xl">
+          <CardContent className="p-4 sm:p-5 lg:p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-muted-foreground">Study Hours</p>
-                <p className="text-3xl font-bold text-primary">{stats.totalHours}</p>
+                <p className="text-xs sm:text-sm font-medium text-muted-foreground">Study Hours</p>
+                <p className="text-xl sm:text-2xl lg:text-3xl font-bold text-primary">{stats.totalHours}</p>
               </div>
-              <div className="bg-primary/10 p-3 rounded-xl">
-                <Clock className="h-8 w-8 text-green-600 dark:text-green-400" />
+              <div className="bg-primary/10 p-2 sm:p-3 rounded-lg sm:rounded-xl">
+                <Clock className="h-5 w-5 sm:h-6 sm:w-6 lg:h-8 lg:w-8 text-green-600 dark:text-green-400" />
               </div>
             </div>
           </CardContent>
         </Card>
         
-        <Card className="border-0 shadow-lg rounded-2xl">
-          <CardContent className="p-6">
+        <Card className="border-0 shadow-lg rounded-xl sm:rounded-2xl">
+          <CardContent className="p-4 sm:p-5 lg:p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-muted-foreground">Certificates</p>
-                <p className="text-3xl font-bold text-primary">{stats.certificates}</p>
+                <p className="text-xs sm:text-sm font-medium text-muted-foreground">Certificates</p>
+                <p className="text-xl sm:text-2xl lg:text-3xl font-bold text-primary">{stats.certificates}</p>
               </div>
-              <div className="bg-primary/10 p-3 rounded-xl">
-                <Award className="h-8 w-8 text-amber-500 dark:text-amber-400" />
+              <div className="bg-primary/10 p-2 sm:p-3 rounded-lg sm:rounded-xl">
+                <Award className="h-5 w-5 sm:h-6 sm:w-6 lg:h-8 lg:w-8 text-amber-500 dark:text-amber-400" />
               </div>
             </div>
           </CardContent>
         </Card>
         
-        <Card className="border-0 shadow-lg rounded-2xl">
-          <CardContent className="p-6">
+        <Card className="border-0 shadow-lg rounded-xl sm:rounded-2xl">
+          <CardContent className="p-4 sm:p-5 lg:p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-muted-foreground">Upcoming Classes</p>
-                <p className="text-3xl font-bold text-primary">{stats.upcomingClasses}</p>
+                <p className="text-xs sm:text-sm font-medium text-muted-foreground">Upcoming Classes</p>
+                <p className="text-xl sm:text-2xl lg:text-3xl font-bold text-primary">{stats.upcomingClasses}</p>
               </div>
-              <div className="bg-primary/10 p-3 rounded-xl">
-                <Calendar className="h-8 w-8 text-purple-600 dark:text-purple-400" />
+              <div className="bg-primary/10 p-2 sm:p-3 rounded-lg sm:rounded-xl">
+                <Calendar className="h-5 w-5 sm:h-6 sm:w-6 lg:h-8 lg:w-8 text-purple-600 dark:text-purple-400" />
               </div>
             </div>
           </CardContent>
@@ -392,40 +392,50 @@ export default function StudentDashboard() {
       </div>
 
       {/* Main Content */}
-      <Tabs defaultValue="overview" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-2 md:grid-cols-7 gap-1 bg-muted p-1 rounded-xl">
-          <TabsTrigger value="overview" className="py-3 rounded-xl">
-            <BarChart className="h-4 w-4 mr-2" /> Overview
-          </TabsTrigger>
-          <TabsTrigger value="courses" className="py-3 rounded-xl">
-            <Book className="h-4 w-4 mr-2" /> My Courses
-          </TabsTrigger>
-          <TabsTrigger value="meetings" className="py-3 rounded-xl">
-            <Video className="h-4 w-4 mr-2" /> Meetings
-          </TabsTrigger>
-          <TabsTrigger value="payments" className="py-3 rounded-xl">
-            <File className="h-4 w-4 mr-2" /> Payments
-          </TabsTrigger>
-        </TabsList>
+      <Tabs defaultValue="overview" className="space-y-4 sm:space-y-6">
+        <div className="w-full overflow-x-auto">
+          <TabsList className="flex w-max min-w-full sm:grid sm:w-full sm:grid-cols-2 md:grid-cols-4 gap-1 bg-muted p-1 rounded-xl">
+            <TabsTrigger value="overview" className="py-2 px-3 sm:py-3 rounded-xl whitespace-nowrap text-xs sm:text-sm">
+              <BarChart className="h-3 w-3 sm:h-4 sm:w-4 mr-1 sm:mr-2" /> 
+              <span className="hidden xs:inline">Overview</span>
+              <span className="xs:hidden">Home</span>
+            </TabsTrigger>
+            <TabsTrigger value="courses" className="py-2 px-3 sm:py-3 rounded-xl whitespace-nowrap text-xs sm:text-sm">
+              <Book className="h-3 w-3 sm:h-4 sm:w-4 mr-1 sm:mr-2" /> 
+              <span className="hidden xs:inline">Courses</span>
+              <span className="xs:hidden">Learn</span>
+            </TabsTrigger>
+            <TabsTrigger value="meetings" className="py-2 px-3 sm:py-3 rounded-xl whitespace-nowrap text-xs sm:text-sm">
+              <Video className="h-3 w-3 sm:h-4 sm:w-4 mr-1 sm:mr-2" /> 
+              <span className="hidden xs:inline">Meetings</span>
+              <span className="xs:hidden">Meet</span>
+            </TabsTrigger>
+            <TabsTrigger value="payments" className="py-2 px-3 sm:py-3 rounded-xl whitespace-nowrap text-xs sm:text-sm">
+              <File className="h-3 w-3 sm:h-4 sm:w-4 mr-1 sm:mr-2" /> 
+              <span className="hidden xs:inline">Payments</span>
+              <span className="xs:hidden">Pay</span>
+            </TabsTrigger>
+          </TabsList>
+        </div>
 
         {/* Overview Tab */}
-        <TabsContent value="overview" className="space-y-6">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <TabsContent value="overview" className="space-y-4 sm:space-y-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
             {/* Current Courses */}
-            <Card className="border-0 shadow-lg rounded-2xl overflow-hidden">
-              <CardHeader className="bg-gradient-to-r from-primary to-primary/90 text-primary-foreground">
+            <Card className="border-0 shadow-lg rounded-xl sm:rounded-2xl overflow-hidden">
+              <CardHeader className="bg-gradient-to-r from-primary to-primary/90 text-primary-foreground p-4 sm:p-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <CardTitle>Continue Learning</CardTitle>
-                    <CardDescription className="text-primary/80">Pick up where you left off</CardDescription>
+                    <CardTitle className="text-base sm:text-lg">Continue Learning</CardTitle>
+                    <CardDescription className="text-primary/80 text-xs sm:text-sm">Pick up where you left off</CardDescription>
                   </div>
-                  <BookOpen className="h-6 w-6" />
+                  <BookOpen className="h-5 w-5 sm:h-6 sm:w-6" />
                 </div>
               </CardHeader>
               <CardContent className="p-0">
                 {enrolledCourses.slice(0, 2).map((course) => (
-                  <div key={course.id} className="flex items-center gap-4 p-6 hover:bg-muted/50 transition-colors border-b">
-                    <div className="relative w-16 h-16 rounded-xl overflow-hidden border shadow-sm">
+                  <div key={course.id} className="flex items-center gap-3 sm:gap-4 p-4 sm:p-6 hover:bg-muted/50 transition-colors border-b">
+                    <div className="relative w-12 h-12 sm:w-16 sm:h-16 rounded-lg sm:rounded-xl overflow-hidden border shadow-sm flex-shrink-0">
                       {course.image ? (
                         <Image
                           src={course.image}
@@ -435,18 +445,19 @@ export default function StudentDashboard() {
                         />
                       ) : (
                         <div className="flex items-center justify-center h-full bg-muted">
-                          <BookOpen className="h-6 w-6 text-muted-foreground" />
+                          <BookOpen className="h-4 w-4 sm:h-6 sm:w-6 text-muted-foreground" />
                         </div>
                       )}
                     </div>
                     
-                    <div className="flex-1">
-                      <h3 className="font-semibold text-foreground text-sm line-clamp-1">{course.title}</h3>
+                    <div className="flex-1 min-w-0">
+                      <h3 className="font-semibold text-foreground text-sm sm:text-base line-clamp-1">{course.title}</h3>
                       <p className="text-xs text-muted-foreground">By {course.teacherName}</p>
                       <div className="mt-2">
                         <div className="flex items-center justify-between text-xs mb-1 text-muted-foreground">
                           <span>{course.progress}% Complete</span>
-                          <span>{course.completedClasses}/{course.totalClasses} classes</span>
+                          <span className="hidden sm:inline">{course.completedClasses}/{course.totalClasses} classes</span>
+                          <span className="sm:hidden">{course.completedClasses}/{course.totalClasses}</span>
                         </div>
                         <Progress 
                           value={course.progress} 
@@ -455,29 +466,30 @@ export default function StudentDashboard() {
                       </div>
                     </div>
                     
-                    <Button className="shrink-0">
-                      <Play className="h-4 w-4 mr-1" />
-                      Continue
+                    <Button size="sm" className="shrink-0 text-xs sm:text-sm px-2 sm:px-4">
+                      <Play className="h-3 w-3 sm:h-4 sm:w-4 mr-1" />
+                      <span className="hidden sm:inline">Continue</span>
+                      <span className="sm:hidden">Play</span>
                     </Button>
                   </div>
                 ))}
-                <div className="p-4 text-center">
+                <div className="p-3 sm:p-4 text-center">
                   <Link href="/courses" className="text-primary hover:text-primary/80 text-sm font-medium flex items-center justify-center">
-                    View all courses <ExternalLink className="h-4 w-4 ml-2" />
+                    View all courses <ExternalLink className="h-3 w-3 sm:h-4 sm:w-4 ml-2" />
                   </Link>
                 </div>
               </CardContent>
             </Card>
 
             {/* Upcoming Classes */}
-            <Card className="border-0 shadow-lg rounded-2xl overflow-hidden">
-              <CardHeader className="bg-gradient-to-r from-primary to-primary/90 text-primary-foreground">
+            <Card className="border-0 shadow-lg rounded-xl sm:rounded-2xl overflow-hidden">
+              <CardHeader className="bg-gradient-to-r from-primary to-primary/90 text-primary-foreground p-4 sm:p-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <CardTitle>Upcoming Classes</CardTitle>
-                    <CardDescription className="text-primary/80">Don't miss your scheduled sessions</CardDescription>
+                    <CardTitle className="text-base sm:text-lg">Upcoming Classes</CardTitle>
+                    <CardDescription className="text-primary/80 text-xs sm:text-sm">Don't miss your scheduled sessions</CardDescription>
                   </div>
-                  <Calendar className="h-6 w-6" />
+                  <Calendar className="h-5 w-5 sm:h-6 sm:w-6" />
                 </div>
               </CardHeader>
               <CardContent className="p-0">
@@ -485,9 +497,9 @@ export default function StudentDashboard() {
                   .filter(course => course.nextClass)
                   .slice(0, 3)
                   .map((course) => (
-                    <div key={course.id} className="flex items-center gap-4 p-6 hover:bg-muted/50 transition-colors border-b">
-                      <div className="bg-muted rounded-xl p-3 text-center shadow-inner">
-                        <div className="text-xl font-bold text-primary">
+                    <div key={course.id} className="flex items-center gap-3 sm:gap-4 p-4 sm:p-6 hover:bg-muted/50 transition-colors border-b">
+                      <div className="bg-muted rounded-lg sm:rounded-xl p-2 sm:p-3 text-center shadow-inner flex-shrink-0">
+                        <div className="text-base sm:text-xl font-bold text-primary">
                           {new Date(course.nextClass!.date).getDate()}
                         </div>
                         <div className="text-xs font-medium text-muted-foreground">
@@ -495,26 +507,27 @@ export default function StudentDashboard() {
                         </div>
                       </div>
                       
-                      <div className="flex-1">
-                        <h3 className="font-semibold text-foreground text-sm">{course.nextClass!.topic}</h3>
-                        <p className="text-xs text-muted-foreground">{course.title}</p>
+                      <div className="flex-1 min-w-0">
+                        <h3 className="font-semibold text-foreground text-sm line-clamp-1">{course.nextClass!.topic}</h3>
+                        <p className="text-xs text-muted-foreground line-clamp-1">{course.title}</p>
                         <div className="flex items-center gap-2 mt-1 text-xs text-muted-foreground">
                           <Clock className="h-3 w-3 text-primary" />
                           <span>{course.nextClass!.time}</span>
                         </div>
                       </div>
                       
-                      <Button variant="outline" size="sm">
-                        <Video className="h-4 w-4 mr-1" />
-                        Join
+                      <Button variant="outline" size="sm" className="shrink-0 text-xs sm:text-sm px-2 sm:px-4">
+                        <Video className="h-3 w-3 sm:h-4 sm:w-4 mr-1" />
+                        <span className="hidden sm:inline">Join</span>
+                        <span className="sm:hidden">Join</span>
                       </Button>
                     </div>
                   ))
                 }
                 {enrolledCourses.filter(course => course.nextClass).length === 0 && (
-                  <div className="p-6 text-center">
-                    <Calendar className="h-8 w-8 mx-auto text-muted-foreground mb-3" />
-                    <p className="text-muted-foreground">No upcoming classes scheduled</p>
+                  <div className="p-4 sm:p-6 text-center">
+                    <Calendar className="h-6 w-6 sm:h-8 sm:w-8 mx-auto text-muted-foreground mb-3" />
+                    <p className="text-muted-foreground text-sm">No upcoming classes scheduled</p>
                   </div>
                 )}
               </CardContent>
@@ -524,18 +537,18 @@ export default function StudentDashboard() {
 
         {/* My Courses Tab */}
         <TabsContent value="courses" className="space-y-6">
-          <div className="flex justify-between items-center">
-            <h2 className="text-2xl font-bold text-foreground">My Courses</h2>
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            <h2 className="text-xl sm:text-2xl font-bold text-foreground">My Courses</h2>
             <Link href="/courses">
-              <Button variant="outline">
+              <Button variant="outline" size="sm" className="w-full sm:w-auto text-xs sm:text-sm">
                 Browse More Courses
               </Button>
             </Link>
           </div>
           
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
             {enrolledCourses.map((course) => (
-              <Card key={course.id} className="overflow-hidden border-0 shadow-lg rounded-2xl">
+              <Card key={course.id} className="overflow-hidden border-0 shadow-lg rounded-xl sm:rounded-2xl">
                 <div className="aspect-video relative bg-muted">
                   {course.image ? (
                     <Image
@@ -546,21 +559,21 @@ export default function StudentDashboard() {
                     />
                   ) : (
                     <div className="flex items-center justify-center h-full">
-                      <BookOpen className="h-12 w-12 text-muted-foreground" />
+                      <BookOpen className="h-8 w-8 sm:h-12 sm:w-12 text-muted-foreground" />
                     </div>
                   )}
                   
-                  <div className="absolute top-3 right-3">
-                    <Badge className="bg-primary text-primary-foreground shadow-md">
+                  <div className="absolute top-2 sm:top-3 right-2 sm:right-3">
+                    <Badge className="bg-primary text-primary-foreground shadow-md text-xs">
                       {course.progress}% Complete
                     </Badge>
                   </div>
                 </div>
                 
-                <CardContent className="p-5">
-                  <h3 className="font-semibold text-lg text-foreground mb-2 line-clamp-2">{course.title}</h3>
-                  <div className="flex items-center text-sm text-muted-foreground mb-3">
-                    <User className="h-4 w-4 mr-1 text-primary" />
+                <CardContent className="p-3 sm:p-5">
+                  <h3 className="font-semibold text-base sm:text-lg text-foreground mb-2 line-clamp-2">{course.title}</h3>
+                  <div className="flex items-center text-xs sm:text-sm text-muted-foreground mb-3">
+                    <User className="h-3 w-3 sm:h-4 sm:w-4 mr-1 text-primary" />
                     By {course.teacherName}
                   </div>
                   
@@ -576,12 +589,12 @@ export default function StudentDashboard() {
                   </div>
                   
                   <div className="flex gap-2">
-                    <Button className="flex-1">
-                      <Play className="h-4 w-4 mr-1" />
+                    <Button className="flex-1 text-xs sm:text-sm">
+                      <Play className="h-3 w-3 sm:h-4 sm:w-4 mr-1" />
                       Continue
                     </Button>
-                    <Button variant="outline" size="sm">
-                      <FileText className="h-4 w-4" />
+                    <Button variant="outline" size="sm" className="px-2 sm:px-3">
+                      <FileText className="h-3 w-3 sm:h-4 sm:w-4" />
                     </Button>
                   </div>
                 </CardContent>
@@ -764,21 +777,21 @@ export default function StudentDashboard() {
                 </Card>
               ))
             ) : (
-              <Card className="border-0 shadow-lg rounded-2xl overflow-hidden">
-                <CardContent className="p-8 text-center">
-                  <div className="bg-muted w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-6">
-                    <Video className="h-8 w-8 text-muted-foreground" />
+              <Card className="border-0 shadow-lg rounded-xl sm:rounded-2xl overflow-hidden">
+                <CardContent className="p-4 sm:p-8 text-center">
+                  <div className="bg-muted w-12 h-12 sm:w-16 sm:h-16 rounded-full flex items-center justify-center mx-auto mb-4 sm:mb-6">
+                    <Video className="h-6 w-6 sm:h-8 sm:w-8 text-muted-foreground" />
                   </div>
-                  <h3 className="text-xl font-semibold text-foreground mb-2">No meetings scheduled</h3>
-                  <p className="text-muted-foreground mb-4">
+                  <h3 className="text-lg sm:text-xl font-semibold text-foreground mb-2">No meetings scheduled</h3>
+                  <p className="text-sm sm:text-base text-muted-foreground mb-4">
                     Your teachers will schedule meetings for your enrolled courses.
                   </p>
-                  <div className="bg-muted p-4 rounded-xl text-left max-w-md mx-auto">
+                  <div className="bg-muted p-3 sm:p-4 rounded-lg sm:rounded-xl text-left max-w-md mx-auto">
                     <div className="flex items-start gap-2">
-                      <div className="mt-1 bg-primary/10 p-1 rounded-full">
-                        <Star className="h-4 w-4 text-primary" />
+                      <div className="mt-1 bg-primary/10 p-1 rounded-full flex-shrink-0">
+                        <Star className="h-3 w-3 sm:h-4 sm:w-4 text-primary" />
                       </div>
-                      <p className="text-sm text-foreground">
+                      <p className="text-xs sm:text-sm text-foreground">
                         <span className="font-medium">Tip:</span> Meetings will appear here automatically when teachers schedule them for your enrolled courses.
                       </p>
                     </div>
@@ -790,95 +803,99 @@ export default function StudentDashboard() {
         </TabsContent>
 
         {/* Payments Tab */}
-        <TabsContent value="payments" className="space-y-6">
-          <div className="flex justify-between items-center">
-            <h2 className="text-2xl font-bold text-foreground">Payment History</h2>
-            <Badge variant="outline" className="text-green-600 dark:text-green-400">
+        <TabsContent value="payments" className="space-y-4 sm:space-y-6">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            <h2 className="text-xl sm:text-2xl font-bold text-foreground">Payment History</h2>
+            <Badge variant="outline" className="text-green-600 dark:text-green-400 text-xs sm:text-sm">
               {payments.length} Transaction{payments.length !== 1 ? 's' : ''}
             </Badge>
           </div>
 
-          <div className="grid grid-cols-1 gap-4">
+          <div className="grid grid-cols-1 gap-3 sm:gap-4">
             {payments.length > 0 ? (
               payments.map((payment) => (
                 <Card 
                   key={payment.id} 
-                  className="border-l-4 border-green-500 rounded-2xl overflow-hidden shadow-lg"
+                  className="border-l-4 border-green-500 rounded-xl sm:rounded-2xl overflow-hidden shadow-lg"
                 >
-                  <CardContent className="p-6">
-                    <div className="flex flex-col md:flex-row items-start justify-between gap-6">
-                      <div className="flex-1">
-                        <div className="flex items-start gap-4 mb-4">
+                  <CardContent className="p-4 sm:p-6">
+                    <div className="flex flex-col md:flex-row items-start justify-between gap-4 sm:gap-6">
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-start gap-3 sm:gap-4 mb-3 sm:mb-4">
                           <div className="flex-shrink-0">
                             {payment.course?.image ? (
                               <Image
                                 src={payment.course.image}
                                 alt={payment.course.title}
-                                width={56}
-                                height={56}
-                                className="rounded-xl object-cover border shadow-sm"
+                                width={48}
+                                height={48}
+                                className="w-12 h-12 sm:w-14 sm:h-14 rounded-lg sm:rounded-xl object-cover border shadow-sm"
                               />
                             ) : (
-                              <div className="w-14 h-14 bg-green-100 dark:bg-green-900/30 rounded-xl flex items-center justify-center border shadow-sm">
-                                <CheckCircle className="h-6 w-6 text-green-600 dark:text-green-400" />
+                              <div className="w-12 h-12 sm:w-14 sm:h-14 bg-green-100 dark:bg-green-900/30 rounded-lg sm:rounded-xl flex items-center justify-center border shadow-sm">
+                                <CheckCircle className="h-5 w-5 sm:h-6 sm:w-6 text-green-600 dark:text-green-400" />
                               </div>
                             )}
                           </div>
-                          <div>
-                            <h3 className="font-semibold text-xl text-foreground">
+                          <div className="min-w-0">
+                            <h3 className="font-semibold text-base sm:text-xl text-foreground line-clamp-2">
                               {payment.course?.title || payment.courseTitle}
                             </h3>
-                            <p className="text-sm text-muted-foreground capitalize">
+                            <p className="text-xs sm:text-sm text-muted-foreground capitalize">
                               {payment.course?.category?.replace('-', ' ') || 'Course Enrollment'}
                             </p>
                           </div>
                         </div>
                         
-                        <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground mb-4">
-                          <div className="flex items-center gap-2 bg-muted px-3 py-1 rounded-full">
-                            <Calendar className="h-4 w-4 text-primary" />
-                            {new Date(payment.completedAt).toLocaleDateString('en-US', {
-                              weekday: 'short',
-                              month: 'short',
-                              day: 'numeric'
-                            })}
+                        <div className="flex flex-wrap items-center gap-2 sm:gap-4 text-xs sm:text-sm text-muted-foreground mb-3 sm:mb-4">
+                          <div className="flex items-center gap-1 sm:gap-2 bg-muted px-2 sm:px-3 py-1 rounded-full">
+                            <Calendar className="h-3 w-3 sm:h-4 sm:w-4 text-primary" />
+                            <span className="whitespace-nowrap">
+                              {new Date(payment.completedAt).toLocaleDateString('en-US', {
+                                weekday: 'short',
+                                month: 'short',
+                                day: 'numeric'
+                              })}
+                            </span>
                           </div>
-                          <div className="flex items-center gap-2 bg-muted px-3 py-1 rounded-full">
-                            <Clock className="h-4 w-4 text-primary" />
-                            {new Date(payment.completedAt).toLocaleTimeString('en-US', {
-                              hour: '2-digit',
-                              minute: '2-digit'
-                            })}
+                          <div className="flex items-center gap-1 sm:gap-2 bg-muted px-2 sm:px-3 py-1 rounded-full">
+                            <Clock className="h-3 w-3 sm:h-4 sm:w-4 text-primary" />
+                            <span className="whitespace-nowrap">
+                              {new Date(payment.completedAt).toLocaleTimeString('en-US', {
+                                hour: '2-digit',
+                                minute: '2-digit'
+                              })}
+                            </span>
                           </div>
-                          <Badge className="bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400">
-                            <CheckCircle className="h-4 w-4 mr-1" />
+                          <Badge className="bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 text-xs">
+                            <CheckCircle className="h-3 w-3 sm:h-4 sm:w-4 mr-1" />
                             {payment.status === 'completed' ? 'Completed' : payment.status}
                           </Badge>
                         </div>
 
-                        <div className="bg-muted rounded-xl p-4 text-sm">
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="bg-muted rounded-lg sm:rounded-xl p-3 sm:p-4 text-xs sm:text-sm">
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-4">
                             <div>
                               <span className="text-muted-foreground">Payment ID:</span>
-                              <p className="font-mono text-sm text-foreground">{payment.paymentId}</p>
+                              <p className="font-mono text-xs sm:text-sm text-foreground break-all">{payment.paymentId}</p>
                             </div>
                             <div>
                               <span className="text-muted-foreground">Order ID:</span>
-                              <p className="font-mono text-sm text-foreground">{payment.orderId}</p>
+                              <p className="font-mono text-xs sm:text-sm text-foreground break-all">{payment.orderId}</p>
                             </div>
                           </div>
                         </div>
                       </div>
                       
-                      <div className="text-right min-w-[180px]">
-                        <div className="text-3xl font-bold text-green-600 dark:text-green-400 mb-1">
+                      <div className="text-center sm:text-right min-w-[120px] sm:min-w-[180px] w-full sm:w-auto">
+                        <div className="text-2xl sm:text-3xl font-bold text-green-600 dark:text-green-400 mb-1">
                           ₹{payment.amount.toLocaleString()}
                         </div>
-                        <p className="text-sm text-muted-foreground">{payment.currency}</p>
+                        <p className="text-xs sm:text-sm text-muted-foreground">{payment.currency}</p>
                         <Button
                           variant="outline"
                           size="sm"
-                          className="mt-3 text-green-600 dark:text-green-400"
+                          className="mt-2 sm:mt-3 text-green-600 dark:text-green-400 text-xs sm:text-sm w-full sm:w-auto"
                           onClick={() => {
                             // Generate a simple receipt
                             const receiptData = `
@@ -895,7 +912,7 @@ export default function StudentDashboard() {
                             toast.success("Receipt copied to clipboard!");
                           }}
                         >
-                          <Copy className="h-4 w-4 mr-2" />
+                          <Copy className="h-3 w-3 sm:h-4 sm:w-4 mr-1 sm:mr-2" />
                           Copy Receipt
                         </Button>
                       </div>
@@ -904,21 +921,21 @@ export default function StudentDashboard() {
                 </Card>
               ))
             ) : (
-              <Card className="border-0 shadow-lg rounded-2xl overflow-hidden">
-                <CardContent className="p-8 text-center">
-                  <div className="bg-muted w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-6">
-                    <span className="text-2xl">💳</span>
+              <Card className="border-0 shadow-lg rounded-xl sm:rounded-2xl overflow-hidden">
+                <CardContent className="p-4 sm:p-8 text-center">
+                  <div className="bg-muted w-12 h-12 sm:w-16 sm:h-16 rounded-full flex items-center justify-center mx-auto mb-4 sm:mb-6">
+                    <span className="text-xl sm:text-2xl">💳</span>
                   </div>
-                  <h3 className="text-xl font-semibold text-foreground mb-2">No payments yet</h3>
-                  <p className="text-muted-foreground mb-4">
+                  <h3 className="text-lg sm:text-xl font-semibold text-foreground mb-2">No payments yet</h3>
+                  <p className="text-sm sm:text-base text-muted-foreground mb-4">
                     Your payment history will appear here after you enroll in courses.
                   </p>
-                  <div className="bg-muted p-4 rounded-xl text-left max-w-md mx-auto">
+                  <div className="bg-muted p-3 sm:p-4 rounded-lg sm:rounded-xl text-left max-w-md mx-auto">
                     <div className="flex items-start gap-2">
-                      <div className="mt-1 bg-green-100 dark:bg-green-900/30 p-1 rounded-full">
-                        <ShieldCheck className="h-4 w-4 text-green-600 dark:text-green-400" />
+                      <div className="mt-1 bg-green-100 dark:bg-green-900/30 p-1 rounded-full flex-shrink-0">
+                        <ShieldCheck className="h-3 w-3 sm:h-4 sm:w-4 text-green-600 dark:text-green-400" />
                       </div>
-                      <p className="text-sm text-foreground">
+                      <p className="text-xs sm:text-sm text-foreground">
                         <span className="font-medium">Secure Payments:</span> All payments are processed securely through Razorpay with 256-bit SSL encryption.
                       </p>
                     </div>
@@ -929,28 +946,28 @@ export default function StudentDashboard() {
           </div>
 
           {payments.length > 0 && (
-            <Card className="bg-muted border-0 shadow-lg rounded-2xl">
-              <CardContent className="p-6">
-                <div className="flex items-center gap-4">
-                  <div className="bg-primary/10 p-3 rounded-xl">
-                    <div className="bg-primary p-2 rounded-lg">
-                      <span className="text-primary-foreground text-lg font-bold">₹</span>
+            <Card className="bg-muted border-0 shadow-lg rounded-xl sm:rounded-2xl">
+              <CardContent className="p-4 sm:p-6">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-4">
+                  <div className="bg-primary/10 p-2 sm:p-3 rounded-lg sm:rounded-xl flex-shrink-0">
+                    <div className="bg-primary p-1.5 sm:p-2 rounded-md sm:rounded-lg">
+                      <span className="text-primary-foreground text-base sm:text-lg font-bold">₹</span>
                     </div>
                   </div>
-                  <div className="flex-1">
-                    <h4 className="font-semibold text-foreground text-lg mb-2">Payment Summary</h4>
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
-                      <div className="bg-background p-3 rounded-lg shadow-sm">
+                  <div className="flex-1 w-full">
+                    <h4 className="font-semibold text-foreground text-base sm:text-lg mb-2">Payment Summary</h4>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-4 text-xs sm:text-sm">
+                      <div className="bg-background p-2 sm:p-3 rounded-lg shadow-sm">
                         <span className="text-muted-foreground">Total Paid:</span>
                         <p className="font-bold text-foreground">
                           ₹{payments.reduce((sum, p) => sum + p.amount, 0).toLocaleString()}
                         </p>
                       </div>
-                      <div className="bg-background p-3 rounded-lg shadow-sm">
+                      <div className="bg-background p-2 sm:p-3 rounded-lg shadow-sm">
                         <span className="text-muted-foreground">Courses Purchased:</span>
                         <p className="font-bold text-foreground">{payments.length}</p>
                       </div>
-                      <div className="bg-background p-3 rounded-lg shadow-sm">
+                      <div className="bg-background p-2 sm:p-3 rounded-lg shadow-sm">
                         <span className="text-muted-foreground">Payment Method:</span>
                         <p className="font-bold text-foreground">Razorpay (Secure)</p>
                       </div>
