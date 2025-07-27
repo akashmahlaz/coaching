@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/auth';
-import clientPromise from '@/lib/db';
+import { getDatabase } from '@/lib/db';
 import { ObjectId } from 'mongodb';
 
 export const runtime = 'nodejs';
@@ -11,8 +11,7 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const client = await clientPromise;
-    const db = client.db("coaching-upsc");
+    const db = await getDatabase();
     const { id } = await params;
 
     const testimonial = await db.collection("testimonials").findOne({
@@ -70,8 +69,7 @@ export async function PUT(
 
     const { id } = await params;
     const testimonialData = await request.json();
-    const client = await clientPromise;
-    const db = client.db("coaching-upsc");
+    const db = await getDatabase();
 
     const updateData: any = {
       content: testimonialData.content,
@@ -120,8 +118,7 @@ export async function DELETE(
     }
 
     const { id } = await params;
-    const client = await clientPromise;
-    const db = client.db("coaching-upsc");
+    const db = await getDatabase();
 
     const result = await db.collection("testimonials").deleteOne({
       _id: new ObjectId(id)

@@ -1,13 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
-import clientPromise from "@/lib/db";
+import { getDatabase } from "@/lib/db";
 import { ObjectId } from "mongodb";
 
 // GET /api/courses - Fetch all published courses
 export async function GET() {
   try {
-    const client = await clientPromise;
-    const db = client.db("coaching-upsc");
+    const db = await getDatabase();
     
     const courses = await db.collection("courses")
       .find({ status: "published" })
@@ -65,8 +64,7 @@ export async function POST(request: NextRequest) {
       );
     }
     
-    const client = await clientPromise;
-    const db = client.db("coaching");
+    const db = await getDatabase();
     
     const courseData = {
       title,

@@ -1,14 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/auth';
-import clientPromise from '@/lib/db';
+import { getDatabase } from '@/lib/db';
 
 export const runtime = 'nodejs';
 
 // GET /api/testimonials - Get all testimonials for public display or admin management
 export async function GET(request: NextRequest) {
   try {
-    const client = await clientPromise;
-    const db = client.db("coaching-upsc");
+    const db = await getDatabase();
 
     const { searchParams } = new URL(request.url);
     const status = searchParams.get('status');
@@ -102,8 +101,7 @@ export async function POST(request: NextRequest) {
     }
 
     const testimonialData = await request.json();
-    const client = await clientPromise;
-    const db = client.db("coaching-upsc");
+    const db = await getDatabase();
 
     const testimonial = {
       name: testimonialData.name || session.user.name,

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import clientPromise from "@/lib/db";
+import { getDatabase } from "@/lib/db";
 import { auth } from "@/auth";
 import { ObjectId } from "mongodb";
 
@@ -14,8 +14,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const client = await clientPromise;
-    const db = client.db("coaching-upsc");
+    const db = await getDatabase();
 
     const users = await db.collection("users")
       .find({})
@@ -84,8 +83,7 @@ export async function POST(request: NextRequest) {
     }
 
     const userData = await request.json();
-    const client = await clientPromise;
-    const db = client.db("coaching-upsc");
+    const db = await getDatabase();
 
     // Check if user already exists
     const existingUser = await db.collection("users").findOne({
@@ -169,8 +167,7 @@ export async function PUT(request: NextRequest) {
       );
     }
 
-    const client = await clientPromise;
-    const db = client.db("coaching-upsc");
+    const db = await getDatabase();
 
     // Get current user data
     const currentUser = await db.collection("users").findOne({ _id: new ObjectId(userId) });

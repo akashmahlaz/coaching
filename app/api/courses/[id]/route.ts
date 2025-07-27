@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
-import clientPromise from "@/lib/db";
+import { getDatabase } from "@/lib/db";
 import { ObjectId } from "mongodb";
 
 // GET /api/courses/[id] - Get a specific course
@@ -9,8 +9,7 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const client = await clientPromise;
-    const db = client.db("coaching");
+    const db = await getDatabase();
     const resolvedParams = await params;
     
     const course = await db.collection("courses")
@@ -52,8 +51,7 @@ export async function PUT(
     }
     
     const { id } = await params;
-    const client = await clientPromise;
-    const db = client.db("coaching-upsc");
+    const db = await getDatabase();
     
     // Check if the course exists and belongs to the user
     const existingCourse = await db.collection("courses")
@@ -110,8 +108,7 @@ export async function DELETE(
     }
     
     const { id } = await params;
-    const client = await clientPromise;
-    const db = client.db("coaching-upsc");
+    const db = await getDatabase();
     
     // Check if the course exists and belongs to the user
     const existingCourse = await db.collection("courses")

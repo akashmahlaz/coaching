@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/auth';
-import clientPromise from '@/lib/db';
+import { getDatabase } from '@/lib/db';
 import { ObjectId } from 'mongodb';
 
 export const runtime = 'nodejs';
@@ -25,8 +25,7 @@ export async function POST(
       return NextResponse.json({ error: 'Rejection reason is required' }, { status: 400 });
     }
 
-    const client = await clientPromise;
-    const db = client.db("coaching-upsc");
+    const db = await getDatabase();
 
     // Update application status
     const applicationResult = await db.collection("teacher_applications").updateOne(

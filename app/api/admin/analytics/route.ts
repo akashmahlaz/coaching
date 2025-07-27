@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
-import clientPromise from "@/lib/db";
+import { getDatabase } from "@/lib/db";
 
 export async function GET(request: NextRequest) {
   try {
@@ -18,8 +18,8 @@ export async function GET(request: NextRequest) {
     const daysAgo = range === "7d" ? 7 : range === "30d" ? 30 : range === "90d" ? 90 : 365;
     const startDate = new Date(now.getTime() - (daysAgo * 24 * 60 * 60 * 1000));
 
-    const client = await clientPromise;
-    const db = client.db();
+    const db = await getDatabase();
+   
 
     // Get all collections
     const usersCollection = db.collection("users");

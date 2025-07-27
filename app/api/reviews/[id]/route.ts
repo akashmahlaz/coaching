@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/auth';
-import clientPromise from '@/lib/db';
+import { getDatabase } from '@/lib/db';
 import { ObjectId } from 'mongodb';
 
 export const runtime = 'nodejs';
@@ -12,8 +12,7 @@ export async function GET(
 ) {
   try {
     const { id } = await params;
-    const client = await clientPromise;
-    const db = client.db("coaching-upsc");
+    const db = await getDatabase();
 
     const review = await db.collection("reviews").findOne({
       _id: new ObjectId(id)
@@ -73,8 +72,7 @@ export async function PUT(
 
     const { id } = await params;
     const reviewData = await request.json();
-    const client = await clientPromise;
-    const db = client.db("coaching-upsc");
+    const db = await getDatabase();
 
     // Get existing review
     const existingReview = await db.collection("reviews").findOne({
@@ -144,8 +142,7 @@ export async function DELETE(
     }
 
     const { id } = await params;
-    const client = await clientPromise;
-    const db = client.db("coaching-upsc");
+    const db = await getDatabase();
 
     // Get existing review
     const existingReview = await db.collection("reviews").findOne({

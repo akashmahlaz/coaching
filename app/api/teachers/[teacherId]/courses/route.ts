@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/auth';
-import clientPromise from '@/lib/db';
+import { getDatabase } from '@/lib/db';
 import { ObjectId } from 'mongodb';
 
 export const runtime = 'nodejs';
@@ -28,8 +28,7 @@ export async function GET(
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
-    const client = await clientPromise;
-    const db = client.db("coaching-upsc");
+    const db = await getDatabase();
 
     const courses = await db.collection("courses")
       .find({ teacherId: teacherId })
@@ -108,8 +107,7 @@ export async function POST(
 
     const courseData = await request.json();
 
-    const client = await clientPromise;
-    const db = client.db("coaching-upsc");
+    const db = await getDatabase();
 
     // Get teacher info
     const teacher = await db.collection("users").findOne({
@@ -167,8 +165,7 @@ export async function DELETE(
       return NextResponse.json({ error: 'Course IDs are required' }, { status: 400 });
     }
 
-    const client = await clientPromise;
-    const db = client.db("coaching-upsc");
+    const db = await getDatabase();
 
     // Verify all courses belong to the teacher
     const courses = await db.collection("courses")

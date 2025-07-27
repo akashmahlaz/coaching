@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/auth'
-import clientPromise from '@/lib/db'
+import { getDatabase } from '@/lib/db'
 import { ObjectId } from 'mongodb'
 import Razorpay from 'razorpay'
 import crypto from 'crypto'
@@ -9,6 +9,13 @@ const razorpay = new Razorpay({
   key_id: process.env.RAZORPAY_KEY_ID!,
   key_secret: process.env.RAZORPAY_KEY_SECRET!,
 })
+
+// Generate a receipt ID that's under 40 characters (Razorpay limit)
+function generateReceiptId(courseId: string): string {
+  const timestamp = Date.now().toString(36) // Base36 for shorter string
+  const courseHash = courseId.slice(-6) // Last 6 chars of course ID
+  return `c_${courseHash}_${timestamp}` // Format: c_abc123_timestamp
+}
 
 // Create payment order
 export async function POST(request: NextRequest) {
@@ -28,8 +35,7 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const client = await clientPromise
-    const db = client.db("coaching")
+    const db = await getDatabase();
 
     // Verify course exists and is published
     const course = await db.collection("courses").findOne({
@@ -68,7 +74,7 @@ export async function POST(request: NextRequest) {
     const options = {
       amount: amount * 100, // Razorpay expects amount in paise
       currency,
-      receipt: `course_${courseId}_${Date.now()}`,
+      receipt: generateReceiptId(courseId),
       notes: {
         courseId,
         courseName: course.title,
@@ -150,8 +156,7 @@ export async function PUT(request: NextRequest) {
       )
     }
 
-    const client = await clientPromise
-    const db = client.db("coaching")
+    const db = await getDatabase();
 
     // Get payment intent
     const paymentIntent = await db.collection("payment_intents").findOne({

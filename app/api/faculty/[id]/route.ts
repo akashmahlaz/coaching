@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/auth';
-import clientPromise from '@/lib/db';
+import { getDatabase } from '@/lib/db';
 
 export const runtime = 'nodejs';
 
@@ -11,8 +11,7 @@ export async function GET(
 ) {
   try {
     const { id } = await params;
-    const client = await clientPromise;
-    const db = client.db("coaching-upsc");
+    const db = await getDatabase();
 
     // Get teacher details
     const teacher = await db.collection("users").findOne({
@@ -130,8 +129,7 @@ export async function PUT(
     }
 
     const profileData = await request.json();
-    const client = await clientPromise;
-    const db = client.db("coaching-upsc");
+    const db = await getDatabase();
 
     // Verify the teacher exists
     const teacher = await db.collection("users").findOne({
@@ -200,8 +198,7 @@ export async function DELETE(
     }
 
     const { id } = await params;
-    const client = await clientPromise;
-    const db = client.db("coaching-upsc");
+    const db = await getDatabase();
 
     const { searchParams } = new URL(request.url);
     const action = searchParams.get('action') || 'suspend'; // suspend or remove

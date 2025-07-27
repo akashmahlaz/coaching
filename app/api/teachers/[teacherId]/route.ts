@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/auth'
-import clientPromise from '@/lib/db'
+import { getDatabase } from '@/lib/db'
 import { ObjectId } from 'mongodb'
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ teacherId: string }> }) {
@@ -12,9 +12,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const client = await clientPromise
-    const db = client.db("coaching")
-    
+    const db = await getDatabase()
+
     // Get teacher profile
     const teacher = await db.collection("users").findOne({ 
       _id: new ObjectId(resolvedParams.teacherId),
@@ -97,8 +96,7 @@ async function updateTeacherProfile(request: NextRequest, { params }: { params: 
       image
     } = body
 
-    const client = await clientPromise
-    const db = client.db("coaching")
+    const db = await getDatabase()
     
     // Update teacher profile
     const updateData: any = {

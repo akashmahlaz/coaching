@@ -1,13 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
-import clientPromise from '@/lib/db';
+import { getDatabase } from '@/lib/db';
 
 export const runtime = 'nodejs';
 
 // GET /api/debug/users - Debug endpoint to check users (REMOVE IN PRODUCTION)
 export async function GET(request: NextRequest) {
   try {
-  const client = await clientPromise;
-  const db = client.db("coaching-upsc");    const users = await db.collection("users")
+  const db = await getDatabase();    const users = await db.collection("users")
       .find({}, { projection: { name: 1, email: 1, role: 1, createdAt: 1 } })
       .limit(10)
       .toArray();

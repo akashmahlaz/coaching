@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
-import clientPromise from "@/lib/db";
+import { getDatabase } from "@/lib/db";
 
 // GET /api/courses/teacher/[teacherId] - Get all courses by a specific teacher
 export async function GET(
@@ -27,8 +27,7 @@ export async function GET(
       );
     }
     
-    const client = await clientPromise;
-    const db = client.db("coaching");
+    const db = await getDatabase();
 
     const courses = await db.collection("courses")
       .find({ teacherId: resolvedParams.teacherId })
