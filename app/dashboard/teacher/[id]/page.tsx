@@ -229,6 +229,27 @@ export default function TeacherDashboard() {
     }
   };
 
+  // Helper function to join meeting with feedback
+  const handleJoinMeeting = (url: string, meetingTitle: string, asHost: boolean = false) => {
+    try {
+      if (!url) {
+        toast.error('Meeting URL not available. Please try refreshing.');
+        return;
+      }
+      
+      console.log(`Opening meeting URL: ${url}`);
+      window.open(url, '_blank', 'noopener,noreferrer');
+      
+      const role = asHost ? 'host' : 'participant';
+      toast.success(`Opening "${meetingTitle}" as ${role}`, {
+        description: "Meeting will open in a new tab"
+      });
+    } catch (error) {
+      console.error('Error opening meeting:', error);
+      toast.error('Failed to open meeting. Please try again.');
+    }
+  };
+
   // Helper function to copy URL with visual feedback
   const copyToClipboard = async (text: string, meetingId: string) => {
     try {
@@ -377,13 +398,6 @@ export default function TeacherDashboard() {
       } else {
         console.warn("Failed to fetch meeting analytics:", response.status);
         setMeetingAnalytics(null);
-      }
-    } catch (error) {
-      console.error("Error fetching meeting analytics:", error);
-      setMeetingAnalytics(null);
-    }
-  };
-
   const handleCreateInstantMeeting = async (topic: string, courseId?: string) => {
     setLoading(true);
     try {
@@ -408,12 +422,27 @@ export default function TeacherDashboard() {
       if (!response.ok) throw new Error('Failed to create meeting');
       
       const meeting = await response.json();
-      if (meeting && meeting.start_url) {
-        // Optimistically add to meetings
-        setMeetings(prev => [meeting, ...prev]);
+      console.log("Created instant meeting:", meeting);
+      
+      if (meeting && meeting.start_url && meeting.join_url) {
+        // Ensure instant meetings have proper status and URLs for display
+        const enhancedMeeting = {
+          ...meeting,
+          id: meeting.id || Date.now(), // Ensure we have an ID
+          isInstant: true,
+          status: 'waiting', // Set proper status for instant meetings
+          start_time: meeting.start_time || new Date().toISOString(),
+          duration: meeting.duration || 60
+        };
         
-        // Open meeting in new tab
-        window.open(meeting.start_url, '_blank');
+        // Add to meetings list immediately
+        setMeetings(prev => [enhancedMeeting, ...prev]);
+        
+        // Set new meeting link for display banner
+        setNewMeetingLink(meeting.join_url);
+        
+        // Refresh meetings to get latest status
+        setTimeout(() => fetchMeetings(), 1000);
         
         const courseInfo = courseId ? courses.find(c => c.id === courseId) : null;
         const message = courseInfo 
@@ -421,18 +450,23 @@ export default function TeacherDashboard() {
           : `Instant meeting created!`;
           
         toast.success(message, {
-          description: `Students can join at: ${meeting.join_url}`,
+          description: `Meeting is ready. Click "Join as Host" to start.`,
           action: {
             label: "Copy Link",
             onClick: () => copyToClipboard(meeting.join_url, meeting.id.toString())
           }
         });
         
-        // Set new meeting link for display
-        setNewMeetingLink(meeting.join_url);
       } else {
-        throw new Error('Invalid meeting response');
+        throw new Error('Invalid meeting response - missing URLs');
       }
+    } catch (error) {
+      console.error("Error creating meeting:", error);
+      toast.error("Failed to create meeting. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
     } catch (error) {
       console.error("Error creating meeting:", error);
       toast.error("Failed to create meeting. Please try again.");
@@ -659,17 +693,63 @@ export default function TeacherDashboard() {
       </div>
 
       {/* Main Content Tabs */}
-      <Tabs defaultValue="overview" className="space-y-4">
+      <Tabs defaultValue="overview" className="space-y-4" id="main-tabs">
         <TabsList className="flex w-full overflow-x-auto">
           <TabsTrigger value="overview" className="text-xs sm:text-sm px-3 py-2">Overview</TabsTrigger>
           <TabsTrigger value="courses" className="text-xs sm:text-sm px-3 py-2">Courses</TabsTrigger>
-          <TabsTrigger value="meetings" className="text-xs sm:text-sm px-3 py-2">Meetings</TabsTrigger>
+          <TabsTrigger value="meetings" className="text-xs sm:text-sm px-3 py-2" id="meetings">Meetings</TabsTrigger>
           <TabsTrigger value="analytics" className="text-xs sm:text-sm px-3 py-2">Analytics</TabsTrigger>
           <TabsTrigger value="profile" className="text-xs sm:text-sm px-3 py-2">Profile</TabsTrigger>
         </TabsList>
 
         {/* Overview Tab */}
         <TabsContent value="overview" className="space-y-4">
+          {/* Live Meetings Alert */}
+          {meetings.filter(m => m.status === 'started' || m.status === 'live' || (m.isInstant && m.status === 'waiting')).length > 0 && (
+            <Card className="border-l-4 border-l-red-500 shadow-md bg-red-50">
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="w-3 h-3 bg-red-500 rounded-full animate-pulse"></div>
+                    <div>
+                      <h3 className="font-semibold text-red-700">Live Meeting Active!</h3>
+                      <p className="text-sm text-red-600">
+                        {meetings.filter(m => m.status === 'started' || m.status === 'live' || (m.isInstant && m.status === 'waiting')).length} 
+                        {meetings.filter(m => m.status === 'started' || m.status === 'live' || (m.isInstant && m.status === 'waiting')).length === 1 ? ' meeting is' : ' meetings are'} currently active
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button 
+                      size="sm" 
+                      onClick={() => {
+                        const liveMeeting = meetings.find(m => m.status === 'started' || m.status === 'live' || (m.isInstant && m.status === 'waiting'));
+                        if (liveMeeting) {
+                          handleJoinMeeting(liveMeeting.start_url, liveMeeting.topic, true);
+                        }
+                      }}
+                      className="bg-red-600 hover:bg-red-700"
+                    >
+                      <Video className="h-4 w-4 mr-2" />
+                      Join Now
+                    </Button>
+                    <Button 
+                      size="sm" 
+                      variant="outline" 
+                      className="border-red-300 text-red-600"
+                      onClick={() => {
+                        const meetingsTab = document.querySelector('[value="meetings"]') as HTMLElement;
+                        meetingsTab?.click();
+                      }}
+                    >
+                      View All
+                    </Button>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+          
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {/* Quick Actions */}
             <Card className="shadow-sm">
@@ -954,19 +1034,87 @@ export default function TeacherDashboard() {
                 Schedule Meeting
               </Button>
             </div>
+            <div>
+              Instant meetings are available for quick sessions without scheduling.
+              <br />
+              Use the "Instant Meeting" button to start a session immediately.
+              {/* New Meeting Link Component */}
+              {newMeetingLink && (
+                <Card className="bg-green-50 border-green-200 shadow-sm">
+                  <CardContent className="p-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 mb-2">
+                          <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                          <h4 className="font-medium text-green-800 text-sm">New Instant Meeting Created!</h4>
+                        </div>
+                        <div className="bg-white border border-green-200 rounded p-2 mb-3">
+                          <p className="text-xs font-mono break-all text-gray-700">{newMeetingLink}</p>
+                        </div>
+                        <p className="text-xs text-green-600">Share this link with your students to join the meeting.</p>
+                      </div>
+                      
+                      <div className="flex flex-col gap-2 flex-shrink-0">
+                        <Button
+                          size="sm"
+                          onClick={() => {
+                            const meeting = meetings.find(m => m.join_url === newMeetingLink);
+                            if (meeting) {
+                              handleJoinMeeting(meeting.start_url, meeting.topic, true);
+                            }
+                          }}
+                          className="bg-green-600 hover:bg-green-700 text-white"
+                        >
+                          <Video className="h-4 w-4 mr-1" />
+                          Join as Host
+                        </Button>
+                        
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => copyToClipboard(newMeetingLink, "new-meeting")}
+                          className="border-green-300 text-green-600 hover:bg-green-100"
+                        >
+                          {copiedUrls.has("new-meeting") ? (
+                            <>
+                              <Check className="h-4 w-4 mr-1 text-green-600" />
+                              Copied!
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="h-4 w-4 mr-1" />
+                              Copy Link
+                            </>
+                          )}
+                        </Button>
+                        
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => setNewMeetingLink(null)}
+                          className="text-gray-500 hover:text-gray-700"
+                        >
+                          Dismiss
+                        </Button>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+            </div>
           </div>
           
           {/* Live & Upcoming Meetings */}
           <div className="space-y-6">
-            {/* Live Meetings Section */}
-            {meetings.filter(m => m.status === 'started' || m.status === 'live').length > 0 && (
+            {/* Live & Active Meetings Section */}
+            {meetings.filter(m => m.status === 'started' || m.status === 'live' || (m.isInstant && m.status === 'waiting')).length > 0 && (
               <div className="space-y-4">
                 <div className="flex items-center gap-2">
                   <div className="w-3 h-3 bg-red-500 rounded-full animate-pulse"></div>
-                  <h3 className="text-lg font-semibold text-red-600">Live Meetings</h3>
+                  <h3 className="text-lg font-semibold text-red-600">Live & Active Meetings</h3>
                 </div>
                 <div className="grid gap-4">
-                  {meetings.filter(m => m.status === 'started' || m.status === 'live').map((meeting) => (
+                  {meetings.filter(m => m.status === 'started' || m.status === 'live' || (m.isInstant && m.status === 'waiting')).map((meeting) => (
                     <Card key={`live-${meeting.id}`} className="border-l-4 border-l-red-500 shadow-md bg-red-50">
                       <CardContent className="p-4 sm:p-6">
                         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
@@ -983,8 +1131,21 @@ export default function TeacherDashboard() {
                                   {meeting.course?.title || 'General Meeting'}
                                 </p>
                                 <div className="flex flex-wrap gap-2 mt-1">
-                                  <Badge variant="default" className="text-xs bg-red-600 text-white animate-pulse">
-                                    🔴 LIVE NOW
+                                  <Badge 
+                                    variant="default" 
+                                    className={`text-xs ${
+                                      meeting.status === 'started' || meeting.status === 'live' 
+                                        ? 'bg-red-600 text-white animate-pulse' 
+                                        : meeting.isInstant && meeting.status === 'waiting'
+                                        ? 'bg-orange-600 text-white animate-pulse'
+                                        : 'bg-red-600 text-white'
+                                    }`}
+                                  >
+                                    {meeting.status === 'started' || meeting.status === 'live' 
+                                      ? '🔴 LIVE NOW' 
+                                      : meeting.isInstant && meeting.status === 'waiting'
+                                      ? '🟠 READY TO START'
+                                      : '🔴 ACTIVE'}
                                   </Badge>
                                   {meeting.isInstant && (
                                     <Badge variant="secondary" className="text-xs">
@@ -1062,11 +1223,23 @@ export default function TeacherDashboard() {
                           <div className="flex flex-col gap-2 w-full sm:w-auto">
                             <Button
                               size="sm"
-                              onClick={() => window.open(meeting.start_url, '_blank')}
+                              onClick={() => handleJoinMeeting(meeting.start_url, meeting.topic, true)}
                               className="bg-red-600 hover:bg-red-700 w-full sm:w-auto animate-pulse"
                             >
                               <Video className="h-4 w-4 mr-2" />
-                              Join Live Meeting
+                              {meeting.status === 'started' || meeting.status === 'live' 
+                                ? 'Join as Host' 
+                                : 'Start Meeting'}
+                            </Button>
+                            
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => handleJoinMeeting(meeting.join_url, meeting.topic, false)}
+                              className="w-full sm:w-auto border-red-300 text-red-600 hover:bg-red-50"
+                            >
+                              <Video className="h-4 w-4 mr-2" />
+                              Join as Participant
                             </Button>
                             
                             <Button
@@ -1100,8 +1273,16 @@ export default function TeacherDashboard() {
             <div className="space-y-4">
               <h3 className="text-lg font-semibold">Scheduled Meetings</h3>
               <div className="grid gap-4">
-                {meetings.filter(m => m.status !== 'started' && m.status !== 'live').length > 0 ? 
-                  meetings.filter(m => m.status !== 'started' && m.status !== 'live').map((meeting) => (
+                {meetings.filter(m => 
+                  m.status !== 'started' && 
+                  m.status !== 'live' && 
+                  !(m.isInstant && m.status === 'waiting')
+                ).length > 0 ? 
+                  meetings.filter(m => 
+                    m.status !== 'started' && 
+                    m.status !== 'live' && 
+                    !(m.isInstant && m.status === 'waiting')
+                  ).map((meeting) => (
                     <Card key={meeting.id} className="border-l-4 border-l-blue-600 shadow-sm">
                       <CardContent className="p-4 sm:p-6">
                         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
@@ -1216,11 +1397,21 @@ export default function TeacherDashboard() {
                           <div className="flex flex-col gap-2 w-full sm:w-auto">
                             <Button
                               size="sm"
-                              onClick={() => window.open(meeting.start_url, '_blank')}
+                              onClick={() => handleJoinMeeting(meeting.start_url, meeting.topic, true)}
                               className="bg-blue-600 hover:bg-blue-700 w-full sm:w-auto"
                             >
                               <Video className="h-4 w-4 mr-2" />
-                              Start Meeting
+                              Start as Host
+                            </Button>
+                            
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => handleJoinMeeting(meeting.join_url, meeting.topic, false)}
+                              className="w-full sm:w-auto border-blue-300 text-blue-600 hover:bg-blue-50"
+                            >
+                              <Video className="h-4 w-4 mr-2" />
+                              Join as Participant
                             </Button>
                             
                             <Button
