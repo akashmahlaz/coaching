@@ -8,7 +8,7 @@ export const runtime = 'nodejs';
 // GET /api/teachers/[teacherId]/courses - Get teacher's courses with full management
 export async function GET(
   request: NextRequest,
-  { params }: { params: { teacherId: string } }
+  { params }: { params: Promise<{ teacherId: string }> }
 ) {
   try {
     const session = await auth();
@@ -17,8 +17,10 @@ export async function GET(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
+    const { teacherId } = await params;
+    
     // Teachers can only access their own courses, admins can access any
-    if (session.user.role === 'COACH' && session.user.id !== params.teacherId) {
+    if (session.user.role === 'COACH' && session.user.id !== teacherId) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
@@ -27,10 +29,10 @@ export async function GET(
     }
 
     const client = await clientPromise;
-    const db = client.db("coaching");
+    const db = client.db("coaching-upsc");
 
     const courses = await db.collection("courses")
-      .find({ teacherId: params.teacherId })
+      .find({ teacherId: teacherId })
       .sort({ createdAt: -1 })
       .toArray();
 
@@ -93,23 +95,25 @@ export async function GET(
 // POST /api/teachers/[teacherId]/courses - Create new course
 export async function POST(
   request: NextRequest,
-  { params }: { params: { teacherId: string } }
+  { params }: { params: Promise<{ teacherId: string }> }
 ) {
   try {
     const session = await auth();
     
-    if (!session?.user || session.user.role !== 'COACH' || session.user.id !== params.teacherId) {
+    const { teacherId } = await params;
+    
+    if (!session?.user || session.user.role !== 'COACH' || session.user.id !== teacherId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const courseData = await request.json();
 
     const client = await clientPromise;
-    const db = client.db("coaching");
+    const db = client.db("coaching-upsc");
 
     // Get teacher info
     const teacher = await db.collection("users").findOne({
-      id: params.teacherId,
+      id: teacherId,
       role: 'COACH'
     });
 
@@ -119,7 +123,7 @@ export async function POST(
 
     const course = {
       ...courseData,
-      teacherId: params.teacherId,
+      teacherId: teacherId,
       teacherName: teacher.name || 'Unknown Teacher',
       teacherEmail: teacher.email,
       enrolledStudents: [],
@@ -146,12 +150,14 @@ export async function POST(
 // DELETE /api/teachers/[teacherId]/courses - Bulk operations
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { teacherId: string } }
+  { params }: { params: Promise<{ teacherId: string }> }
 ) {
   try {
     const session = await auth();
     
-    if (!session?.user || session.user.role !== 'COACH' || session.user.id !== params.teacherId) {
+    const { teacherId } = await params;
+    
+    if (!session?.user || session.user.role !== 'COACH' || session.user.id !== teacherId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
@@ -162,13 +168,13 @@ export async function DELETE(
     }
 
     const client = await clientPromise;
-    const db = client.db("coaching");
+    const db = client.db("coaching-upsc");
 
     // Verify all courses belong to the teacher
     const courses = await db.collection("courses")
       .find({ 
         _id: { $in: courseIds.map(id => new ObjectId(id)) },
-        teacherId: params.teacherId
+        teacherId: teacherId
       })
       .toArray();
 

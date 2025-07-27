@@ -5,7 +5,7 @@ import { ObjectId } from "mongodb";
 
 export const runtime = 'nodejs';
 
-// GET /api/admin/users - Get all users with filters and pagination
+// GET /api/admin/users - Get all users with enriched data
 export async function GET(request: NextRequest) {
   try {
     const session = await auth();
@@ -15,102 +15,56 @@ export async function GET(request: NextRequest) {
     }
 
     const client = await clientPromise;
-    const db = client.db("coaching");
+    const db = client.db("coaching-upsc");
 
-    const { searchParams } = new URL(request.url);
-    const role = searchParams.get('role'); // STUDENT, COACH, ADMIN
-    const status = searchParams.get('status'); // active, suspended
-    const page = parseInt(searchParams.get('page') || '1');
-    const limit = parseInt(searchParams.get('limit') || '20');
-    const search = searchParams.get('search');
+    const users = await db.collection("users")
+      .find({})
+      .sort({ createdAt: -1 })
+      .toArray();
 
-    // Build query
-    let query: any = {};
-    
-    if (role && role !== 'all') {
-      query.role = role;
-    }
-    
-    if (status && status !== 'all') {
-      query.status = status;
-    }
-
-    if (search) {
-      query.$or = [
-        { name: { $regex: search, $options: 'i' } },
-        { email: { $regex: search, $options: 'i' } }
-      ];
-    }
-
-    const skip = (page - 1) * limit;
-
-    const [users, total] = await Promise.all([
-      db.collection("users")
-        .find(query)
-        .sort({ createdAt: -1 })
-        .skip(skip)
-        .limit(limit)
-        .toArray(),
-      db.collection("users").countDocuments(query)
-    ]);
-
-    // Enrich users with additional data
+    // Enrich user data with additional information
     const enrichedUsers = await Promise.all(
       users.map(async (user) => {
-        let additionalData: any = {};
+        const baseUser = {
+          ...user,
+          _id: user._id.toString(),
+          isVerified: user.isVerified || false
+        };
 
-        if (user.role === 'STUDENT') {
-          // Get enrollment count and payment history
-          const [enrollments, payments] = await Promise.all([
-            db.collection("enrollments").countDocuments({ studentId: user.id }),
-            db.collection("payments").find({ studentId: user.id }).toArray()
+        if (user.role === 'COACH') {
+          // Get teacher-specific stats
+          const [courseCount, enrollments] = await Promise.all([
+            db.collection("courses").countDocuments({ teacherId: user._id.toString() }),
+            db.collection("enrollments").find({ teacherId: user._id.toString() }).toArray()
           ]);
 
-          additionalData = {
-            totalEnrollments: enrollments,
-            totalPayments: payments.length,
-            totalAmountPaid: payments.reduce((sum: number, payment: any) => sum + payment.amount, 0)
+          const totalStudents = new Set(enrollments.map(e => e.studentId)).size;
+
+          return {
+            ...baseUser,
+            totalCourses: courseCount,
+            totalStudents
           };
-        } else if (user.role === 'COACH') {
-          // Get courses and student count
-          const [courses, enrollments] = await Promise.all([
-            db.collection("courses").countDocuments({ teacherId: user.id }),
-            db.collection("enrollments").find({ teacherId: user.id }).toArray()
-          ]);
+        } else if (user.role === 'STUDENT') {
+          // Get student-specific stats
+          const enrollments = await db.collection("enrollments")
+            .find({ studentId: user._id.toString() })
+            .toArray();
 
-          const totalStudents = new Set(enrollments.map((e: any) => e.studentId)).size;
+          const completedCourses = enrollments.filter(e => e.status === 'completed').length;
 
-          additionalData = {
-            totalCourses: courses,
-            totalStudents,
-            totalEarnings: enrollments.reduce((sum: number, enrollment: any) => sum + (enrollment.amount || 0), 0)
+          return {
+            ...baseUser,
+            enrolledCourses: enrollments.length,
+            completedCourses
           };
         }
 
-        return {
-          id: user.id,
-          name: user.name,
-          email: user.email,
-          image: user.image,
-          role: user.role,
-          status: user.status || 'active',
-          specialization: user.specialization || [],
-          createdAt: user.createdAt,
-          lastLoginAt: user.lastLoginAt,
-          ...additionalData
-        };
+        return baseUser;
       })
     );
 
-    return NextResponse.json({
-      users: enrichedUsers,
-      pagination: {
-        page,
-        limit,
-        total,
-        pages: Math.ceil(total / limit)
-      }
-    });
+    return NextResponse.json(enrichedUsers);
   } catch (error) {
     console.error("Error fetching users:", error);
     return NextResponse.json(
@@ -131,7 +85,7 @@ export async function POST(request: NextRequest) {
 
     const userData = await request.json();
     const client = await clientPromise;
-    const db = client.db("coaching");
+    const db = client.db("coaching-upsc");
 
     // Check if user already exists
     const existingUser = await db.collection("users").findOne({
@@ -176,7 +130,7 @@ export async function PUT(request: NextRequest) {
   try {
     const session = await auth();
     
-    // Only admins can update user roles
+    // Only admins can update users
     if (!session?.user || session.user.role !== "ADMIN") {
       return NextResponse.json(
         { error: "Unauthorized - Admin access required" },
@@ -185,16 +139,30 @@ export async function PUT(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { userId, role } = body;
+    const { 
+      userId, 
+      name,
+      email,
+      role, 
+      isVerified, 
+      status,
+      specialization,
+      qualifications,
+      experience,
+      bio,
+      phone,
+      location,
+      image
+    } = body;
 
-    if (!userId || !role) {
+    if (!userId) {
       return NextResponse.json(
-        { error: "userId and role are required" },
+        { error: "userId is required" },
         { status: 400 }
       );
     }
 
-    if (!["STUDENT", "COACH", "ADMIN"].includes(role)) {
+    if (role && !["STUDENT", "COACH", "ADMIN"].includes(role)) {
       return NextResponse.json(
         { error: "Invalid role. Must be STUDENT, COACH, or ADMIN" },
         { status: 400 }
@@ -202,18 +170,57 @@ export async function PUT(request: NextRequest) {
     }
 
     const client = await clientPromise;
-    const db = client.db("coaching");
+    const db = client.db("coaching-upsc");
+
+    // Get current user data
+    const currentUser = await db.collection("users").findOne({ _id: new ObjectId(userId) });
+    if (!currentUser) {
+      return NextResponse.json(
+        { error: "User not found" },
+        { status: 404 }
+      );
+    }
+
+    // Build update object
+    const updateData: any = {
+      updatedAt: new Date(),
+      updatedBy: session.user.id
+    };
+
+    if (name) updateData.name = name;
+    if (email) updateData.email = email;
+    if (role) {
+      updateData.role = role;
+      updateData.roleUpdatedAt = new Date();
+      updateData.roleUpdatedBy = session.user.id;
+    }
+    if (isVerified !== undefined) updateData.isVerified = isVerified;
+    if (status) updateData.status = status;
+    if (image !== undefined) updateData.image = image;
+
+    // Role-specific fields
+    if (role === 'COACH' || currentUser.role === 'COACH') {
+      if (specialization !== undefined) updateData.specialization = specialization;
+      if (qualifications !== undefined) updateData.qualifications = qualifications;
+      if (experience !== undefined) updateData.experience = experience;
+      if (bio !== undefined) updateData.bio = bio;
+      if (phone !== undefined) updateData.phone = phone;
+      if (location !== undefined) updateData.location = location;
+      
+      // Initialize coach-specific fields if becoming a coach
+      if (role === 'COACH' && currentUser.role !== 'COACH') {
+        updateData.rating = 0;
+        updateData.totalStudents = 0;
+        updateData.totalCourses = 0;
+        updateData.totalReviews = 0;
+        updateData.socialLinks = {};
+      }
+    }
     
-    // Update user role
+    // Update user
     const result = await db.collection("users").updateOne(
       { _id: new ObjectId(userId) },
-      { 
-        $set: { 
-          role: role,
-          roleUpdatedAt: new Date(),
-          roleUpdatedBy: session.user.id
-        }
-      }
+      { $set: updateData }
     );
 
     if (result.matchedCount === 0) {
@@ -223,6 +230,25 @@ export async function PUT(request: NextRequest) {
       );
     }
 
+    // Add to admin activity log
+    const activityMessage = role && role !== currentUser.role 
+      ? `User role updated: ${currentUser.name} (${currentUser.role} → ${role})`
+      : `User updated: ${currentUser.name}`;
+
+    await db.collection("admin_activities").insertOne({
+      type: role && role !== currentUser.role ? 'role_changed' : 'user_updated',
+      message: activityMessage,
+      userId: userId,
+      userName: currentUser.name,
+      userEmail: currentUser.email,
+      oldRole: currentUser.role,
+      newRole: role || currentUser.role,
+      adminId: session.user.id,
+      adminName: session.user.name,
+      timestamp: new Date().toISOString(),
+      createdAt: new Date()
+    });
+
     // Get updated user data
     const updatedUser = await db.collection("users").findOne(
       { _id: new ObjectId(userId) }
@@ -230,18 +256,17 @@ export async function PUT(request: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      message: `User role updated to ${role}`,
+      message: role && role !== currentUser.role 
+        ? `User role updated to ${role}`
+        : 'User updated successfully',
       user: {
-        id: updatedUser?._id.toString(),
-        email: updatedUser?.email,
-        name: updatedUser?.name,
-        role: updatedUser?.role,
-        roleUpdatedAt: updatedUser?.roleUpdatedAt
+        ...updatedUser,
+        _id: updatedUser?._id.toString()
       }
     });
 
   } catch (error) {
-    console.error("Error updating user role:", error);
+    console.error("Error updating user:", error);
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 }

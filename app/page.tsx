@@ -21,6 +21,7 @@ export default function HomePage() {
     <div className="flex flex-col">
       <HeroSection />
       <FacultyPanel />
+      <TestimonialsSection />
     </div>
   );
 }
@@ -227,7 +228,7 @@ function HeroSection() {
                         <iframe
                           width="100%"
                           height="100%"
-                          src="https://www.youtube.com/embed/Uicv7t1gkBk?si=-zKskKba0iwBAYZY&autoplay=1"
+                          src="https://www.youtube.com/embed/Uicv7t1gkBk?si=-zKskKba0iwBAYZY&autoplay=0"
                           title="YouTube video player"
                           frameBorder="0"
                           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
@@ -298,41 +299,60 @@ function HeroSection() {
 }
 
 function FacultyPanel() {
-  const coachData = [
-    {
-      id: 1,
-      name: "Anurag Kashyap(Ex-Marine Officer) ",
-      subject: "History, Current Affairs and Ethics",
-      rating: 4.9,
-      students: 2345,
-      hourlyRate: 65,
-      experience: "11 years",
-      status: "active",
-      photo: "/ANURAGji.png"
-    },
-    {
-      id: 2,
-      name: "Gourav Maurya (M. Tech/ NIT) ",
-      subject: "Polity and Governance",
-      rating: 4.8,
-      students: 1236,
-      hourlyRate: 58,
-      experience: "9 years",
-      status: "coming soon",
-      photo: "/logo.jpg"
-    },
-    {
-      id: 3,
-      name: "Abhishek Tripathi (IIT Kharagpur) ",
-      subject: "CSAT Reading Comprehension",
-      rating: 4.7,
-      students: 1108,
-      hourlyRate: 62,
-      experience: "10 years",
-      status: "coming soon",
-      photo: "/window.svg"
+  const [faculty, setFaculty] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchFaculty();
+  }, []);
+
+  const fetchFaculty = async () => {
+    try {
+      setLoading(true);
+      const response = await fetch('/api/faculty?limit=6'); // Show top 6 faculty on homepage
+      if (response.ok) {
+        const data = await response.json();
+        setFaculty(data);
+      }
+    } catch (error) {
+      console.error('Error fetching faculty:', error);
+      // Fallback to static data if API fails
+      setFaculty([
+        {
+          id: 1,
+          name: "Anurag Kashyap(Ex-Marine Officer) ",
+          specialization: ["History", "Current Affairs", "Ethics"],
+          rating: 4.9,
+          totalStudents: 2345,
+          experience: "11 years",
+          isVerified: true,
+          image: "/ANURAGji.png"
+        },
+        {
+          id: 2,
+          name: "Gourav Maurya (M. Tech/ NIT) ",
+          specialization: ["Polity", "Governance"],
+          rating: 4.8,
+          totalStudents: 1236,
+          experience: "9 years",
+          isVerified: false,
+          image: "/logo.jpg"
+        },
+        {
+          id: 3,
+          name: "Abhishek Tripathi (IIT Kharagpur) ",
+          specialization: ["CSAT", "Reading Comprehension"],
+          rating: 4.7,
+          totalStudents: 1108,
+          experience: "10 years",
+          isVerified: false,
+          image: "/window.svg"
+        }
+      ]);
+    } finally {
+      setLoading(false);
     }
-  ];
+  };
   
   return (
     <div className="py-16 container mx-auto px-4">
@@ -345,53 +365,222 @@ function FacultyPanel() {
           <CardDescription>Ex-Officers/IITans/NITans </CardDescription>
         </CardHeader>
         <CardContent>
-          <Table>
-            <TableCaption>Updated in real-time based on student feedback</TableCaption>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Coach</TableHead>
-                <TableHead>Subject</TableHead>
-                <TableHead className="text-center">Rating</TableHead>
-                <TableHead className="text-center">Students</TableHead>
-                <TableHead className="text-center">Status</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {coachData.map((coach) => (
-                <TableRow key={coach.id}>
-                  <TableCell className="font-medium">
-                    <div className="flex items-center gap-2">
-                      <Avatar>
-                        <AvatarImage src={coach.photo} alt={coach.name} />
-                        <AvatarFallback>{coach.name.split(' ').map(n => n[0]).join('')}</AvatarFallback>
-                      </Avatar>
-                      <div>
-                        <div>{coach.name}</div>
-                        <div className="text-xs text-muted-foreground">{coach.experience}</div>
+          {loading ? (
+            <div className="space-y-4">
+              {[1, 2, 3].map((i) => (
+                <div key={i} className="flex items-center space-x-4">
+                  <Skeleton className="h-12 w-12 rounded-full" />
+                  <div className="space-y-2">
+                    <Skeleton className="h-4 w-[250px]" />
+                    <Skeleton className="h-4 w-[200px]" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <Table>
+              <TableCaption>Updated in real-time based on student feedback</TableCaption>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Coach</TableHead>
+                  <TableHead>Subject</TableHead>
+                  <TableHead className="text-center">Rating</TableHead>
+                  <TableHead className="text-center">Students</TableHead>
+                  <TableHead className="text-center">Status</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {faculty.map((coach, index) => (
+                  <TableRow key={coach.id || index}>
+                    <TableCell className="font-medium">
+                      <div className="flex items-center gap-2">
+                        <Avatar>
+                          <AvatarImage src={coach.image || coach.photo} alt={coach.name} />
+                          <AvatarFallback>{coach.name.split(' ').map((n: string) => n[0]).join('')}</AvatarFallback>
+                        </Avatar>
+                        <div>
+                          <div>{coach.name}</div>
+                          <div className="text-xs text-muted-foreground">{coach.experience}</div>
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex flex-wrap gap-1">
+                        {(coach.specialization || [coach.subject]).slice(0, 2).map((subject: string, idx: number) => (
+                          <Badge key={idx} variant="secondary" className="text-xs">
+                            {subject}
+                          </Badge>
+                        ))}
+                        {(coach.specialization || []).length > 2 && (
+                          <Badge variant="outline" className="text-xs">
+                            +{(coach.specialization.length - 2)} more
+                          </Badge>
+                        )}
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-center">
+                      <div className="flex items-center justify-center gap-1">
+                        <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />
+                        <span className="font-medium">{coach.rating?.toFixed(1) || 'New'}</span>
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-center">
+                      <Badge variant="outline">{coach.totalStudents || coach.students || 0}</Badge>
+                    </TableCell>
+                    <TableCell className="text-center">
+                      <Badge variant={coach.isVerified ? "default" : "secondary"}>
+                        {coach.isVerified ? "Active" : coach.status || "Coming Soon"}
+                      </Badge>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+          
+          <div className="mt-6 text-center">
+            <Link href="/faculty">
+              <Button variant="outline">
+                View All Faculty
+                <Users className="ml-2 h-4 w-4" />
+              </Button>
+            </Link>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+function TestimonialsSection() {
+  const [testimonials, setTestimonials] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchTestimonials();
+  }, []);
+
+  const fetchTestimonials = async () => {
+    try {
+      setLoading(true);
+      const response = await fetch('/api/testimonials?status=approved&limit=6');
+      if (response.ok) {
+        const data = await response.json();
+        setTestimonials(data);
+      }
+    } catch (error) {
+      console.error('Error fetching testimonials:', error);
+      // Fallback to sample testimonials if API fails
+      setTestimonials([
+        {
+          id: 1,
+          content: "The coaching here transformed my UPSC preparation completely. The faculty's guidance was exceptional.",
+          rating: 5,
+          user: { name: "Priya Sharma", designation: "IAS Officer 2023" }
+        },
+        {
+          id: 2,
+          content: "Outstanding teaching methodology and personalized attention helped me crack UPSC in my first attempt.",
+          rating: 5,
+          user: { name: "Rajesh Kumar", designation: "IPS Officer 2023" }
+        },
+        {
+          id: 3,
+          content: "The comprehensive study material and regular tests were instrumental in my success.",
+          rating: 5,
+          user: { name: "Anjali Gupta", designation: "IFS Officer 2024" }
+        }
+      ]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const renderStars = (rating: number) => {
+    return Array.from({ length: 5 }, (_, i) => (
+      <Star 
+        key={i} 
+        className={`h-4 w-4 ${i < rating ? 'fill-yellow-400 text-yellow-400' : 'text-gray-300'}`}
+      />
+    ));
+  };
+
+  return (
+    <div className="py-16 container mx-auto px-4">
+      <Card>
+        <CardHeader className="text-center">
+          <CardTitle className="flex items-center justify-center gap-2">
+            <MessageCircle className="h-5 w-5" />
+            What Our Students Say
+          </CardTitle>
+          <CardDescription>
+            Success stories from our UPSC achievers
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {loading ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {[1, 2, 3].map((i) => (
+                <Card key={i}>
+                  <CardContent className="p-6">
+                    <div className="space-y-4">
+                      <Skeleton className="h-4 w-full" />
+                      <Skeleton className="h-4 w-3/4" />
+                      <div className="flex items-center space-x-2">
+                        <Skeleton className="h-10 w-10 rounded-full" />
+                        <div className="space-y-2">
+                          <Skeleton className="h-4 w-24" />
+                          <Skeleton className="h-3 w-32" />
+                        </div>
                       </div>
                     </div>
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant="secondary">{coach.subject}</Badge>
-                  </TableCell>
-                  <TableCell className="text-center">
-                    <div className="flex items-center justify-center gap-1">
-                      <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />
-                      <span className="font-medium">{coach.rating}</span>
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-center">
-                    <Badge variant="outline">{coach.students}</Badge>
-                  </TableCell>
-                  <TableCell className="text-center">
-                    <Badge variant={coach.status === "active" ? "default" : "secondary"}>
-                      {coach.status}
-                    </Badge>
-                  </TableCell>
-                </TableRow>
+                  </CardContent>
+                </Card>
               ))}
-            </TableBody>
-          </Table>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {testimonials.map((testimonial, index) => (
+                <Card key={testimonial.id || index} className="hover:shadow-lg transition-shadow">
+                  <CardContent className="p-6">
+                    <div className="space-y-4">
+                      <div className="flex items-center space-x-1">
+                        {renderStars(testimonial.rating)}
+                      </div>
+                      
+                      <blockquote className="text-sm italic text-muted-foreground leading-relaxed">
+                        "{testimonial.content}"
+                      </blockquote>
+                      
+                      <div className="flex items-center space-x-3 pt-2">
+                        <Avatar className="h-10 w-10">
+                          <AvatarImage src={testimonial.user?.image || testimonial.image} alt={testimonial.user?.name || testimonial.name} />
+                          <AvatarFallback>
+                            {(testimonial.user?.name || testimonial.name)?.charAt(0) || 'U'}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div>
+                          <div className="font-medium text-sm">
+                            {testimonial.user?.name || testimonial.name}
+                          </div>
+                          <div className="text-xs text-muted-foreground">
+                            {testimonial.user?.designation || testimonial.position || 'UPSC Aspirant'}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
+          
+          {testimonials.length === 0 && !loading && (
+            <div className="text-center py-8">
+              <MessageCircle className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+              <p className="text-muted-foreground">No testimonials available yet.</p>
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>

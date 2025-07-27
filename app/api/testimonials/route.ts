@@ -4,44 +4,76 @@ import clientPromise from '@/lib/db';
 
 export const runtime = 'nodejs';
 
-// GET /api/testimonials - Get all testimonials for public display
+// GET /api/testimonials - Get all testimonials for public display or admin management
 export async function GET(request: NextRequest) {
   try {
     const client = await clientPromise;
-    const db = client.db("coaching");
+    const db = client.db("coaching-upsc");
 
     const { searchParams } = new URL(request.url);
-    const status = searchParams.get('status') || 'published';
+    const status = searchParams.get('status');
     const limit = parseInt(searchParams.get('limit') || '10');
+    const admin = searchParams.get('admin') === 'true';
 
     // Build query
-    let query: any = { status };
+    let query: any = {};
+    if (status) {
+      query.status = status;
+    }
 
     const testimonials = await db.collection("testimonials")
       .find(query)
       .sort({ featured: -1, createdAt: -1 })
-      .limit(limit)
+      .limit(limit || 0)
       .toArray();
 
-    // Enrich with user details
+    if (admin) {
+      // Return raw data for admin with proper field mapping
+      const adminTestimonials = testimonials.map(testimonial => ({
+        _id: testimonial._id.toString(),
+        name: testimonial.name || testimonial.userName || 'Unknown User',
+        email: testimonial.email || testimonial.userEmail || '',
+        image: testimonial.image || testimonial.userImage || '',
+        content: testimonial.content || '',
+        rating: testimonial.rating || 5,
+        status: testimonial.status || 'pending',
+        isVisible: testimonial.isVisible !== false,
+        position: testimonial.position || '',
+        company: testimonial.company || '',
+        location: testimonial.location || '',
+        createdAt: testimonial.createdAt || new Date().toISOString(),
+        updatedAt: testimonial.updatedAt || new Date().toISOString(),
+        approvedBy: testimonial.approvedBy,
+        approvedAt: testimonial.approvedAt
+      }));
+      return NextResponse.json(adminTestimonials);
+    }
+
+    // Enrich with user details for public display
     const enrichedTestimonials = await Promise.all(
       testimonials.map(async (testimonial) => {
-        const user = await db.collection("users").findOne({
-          id: testimonial.userId
-        });
+        // Try to get user from database if userId exists
+        let user = null;
+        if (testimonial.userId) {
+          user = await db.collection("users").findOne({
+            id: testimonial.userId
+          });
+        }
 
         return {
           id: testimonial._id.toString(),
           content: testimonial.content,
-          rating: testimonial.rating,
+          rating: testimonial.rating || 5,
           featured: testimonial.featured,
           status: testimonial.status,
           createdAt: testimonial.createdAt,
+          name: testimonial.name || user?.name || 'Anonymous',
+          image: testimonial.image || user?.image || '',
           user: {
-            id: user?.id,
-            name: user?.name || 'Anonymous',
-            image: user?.image,
-            designation: testimonial.userDesignation || 'UPSC Aspirant'
+            id: user?.id || testimonial.userId,
+            name: testimonial.name || user?.name || 'Anonymous',
+            image: testimonial.image || user?.image || '',
+            designation: testimonial.position || testimonial.userDesignation || 'UPSC Aspirant'
           },
           achievement: testimonial.achievement,
           rank: testimonial.rank,
@@ -71,18 +103,25 @@ export async function POST(request: NextRequest) {
 
     const testimonialData = await request.json();
     const client = await clientPromise;
-    const db = client.db("coaching");
+    const db = client.db("coaching-upsc");
 
     const testimonial = {
-      userId: testimonialData.userId || session.user.id,
+      name: testimonialData.name || session.user.name,
+      email: testimonialData.email || session.user.email,
+      image: testimonialData.image || session.user.image,
       content: testimonialData.content,
       rating: testimonialData.rating || 5,
+      position: testimonialData.position || '',
+      company: testimonialData.company || '',
+      location: testimonialData.location || '',
+      isVisible: testimonialData.isVisible !== undefined ? testimonialData.isVisible : true,
+      userId: testimonialData.userId || session.user.id,
       achievement: testimonialData.achievement,
       rank: testimonialData.rank,
       year: testimonialData.year,
       userDesignation: testimonialData.userDesignation,
       featured: session.user.role === 'ADMIN' ? testimonialData.featured || false : false,
-      status: session.user.role === 'ADMIN' ? 'published' : 'pending',
+      status: session.user.role === 'ADMIN' ? (testimonialData.status || 'approved') : 'pending',
       createdAt: new Date(),
       createdBy: session.user.id,
       updatedAt: new Date()

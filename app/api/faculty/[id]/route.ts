@@ -7,15 +7,16 @@ export const runtime = 'nodejs';
 // GET /api/faculty/[id] - Get single faculty member details
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
     const client = await clientPromise;
-    const db = client.db("coaching");
+    const db = client.db("coaching-upsc");
 
     // Get teacher details
     const teacher = await db.collection("users").findOne({
-      id: params.id,
+      id: id,
       role: 'COACH',
       status: { $ne: 'suspended' }
     });
@@ -26,18 +27,18 @@ export async function GET(
 
     // Get profile
     const profile = await db.collection("teacher_profiles").findOne({
-      teacherId: params.id
+      teacherId: id
     });
 
     // Get courses
     const courses = await db.collection("courses")
-      .find({ teacherId: params.id, status: 'published' })
+      .find({ teacherId: id, status: 'published' })
       .sort({ createdAt: -1 })
       .toArray();
 
     // Get enrollments
     const enrollments = await db.collection("enrollments")
-      .find({ teacherId: params.id })
+      .find({ teacherId: id })
       .toArray();
 
     const totalStudents = new Set(enrollments.map(e => e.studentId)).size;
@@ -113,7 +114,7 @@ export async function GET(
 // PUT /api/faculty/[id] - Update faculty profile
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await auth();
@@ -122,18 +123,19 @@ export async function PUT(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
+    const { id } = await params;
     // Only allow teacher to edit their own profile, or admin to edit any
-    if (session.user.role === 'COACH' && session.user.id !== params.id) {
+    if (session.user.role === 'COACH' && session.user.id !== id) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
     const profileData = await request.json();
     const client = await clientPromise;
-    const db = client.db("coaching");
+    const db = client.db("coaching-upsc");
 
     // Verify the teacher exists
     const teacher = await db.collection("users").findOne({
-      id: params.id,
+      id: id,
       role: 'COACH'
     });
 
@@ -143,7 +145,7 @@ export async function PUT(
 
     // Update profile
     const profile = {
-      teacherId: params.id,
+      teacherId: id,
       bio: profileData.bio,
       specialization: profileData.specialization || [],
       qualifications: profileData.qualifications || [],
@@ -159,7 +161,7 @@ export async function PUT(
     };
 
     await db.collection("teacher_profiles").updateOne(
-      { teacherId: params.id },
+      { teacherId: id },
       { 
         $set: profile,
         $setOnInsert: { createdAt: new Date() }
@@ -169,7 +171,7 @@ export async function PUT(
 
     // Also update user specialization
     await db.collection("users").updateOne(
-      { id: params.id },
+      { id: id },
       { $set: { specialization: profileData.specialization } }
     );
 
@@ -188,7 +190,7 @@ export async function PUT(
 // DELETE /api/faculty/[id] - Admin can suspend/remove faculty
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await auth();
@@ -197,8 +199,9 @@ export async function DELETE(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
+    const { id } = await params;
     const client = await clientPromise;
-    const db = client.db("coaching");
+    const db = client.db("coaching-upsc");
 
     const { searchParams } = new URL(request.url);
     const action = searchParams.get('action') || 'suspend'; // suspend or remove
@@ -206,7 +209,7 @@ export async function DELETE(
     if (action === 'suspend') {
       // Suspend teacher
       await db.collection("users").updateOne(
-        { id: params.id, role: 'COACH' },
+        { id: id, role: 'COACH' },
         { 
           $set: { 
             status: 'suspended',
@@ -218,7 +221,7 @@ export async function DELETE(
 
       // Unpublish all their courses
       await db.collection("courses").updateMany(
-        { teacherId: params.id },
+        { teacherId: id },
         { 
           $set: { 
             status: 'draft',
@@ -233,7 +236,7 @@ export async function DELETE(
     } else if (action === 'remove') {
       // Remove teacher role (convert to STUDENT)
       await db.collection("users").updateOne(
-        { id: params.id, role: 'COACH' },
+        { id: id, role: 'COACH' },
         { 
           $set: { 
             role: 'STUDENT',
@@ -245,7 +248,7 @@ export async function DELETE(
 
       // Archive all their courses
       await db.collection("courses").updateMany(
-        { teacherId: params.id },
+        { teacherId: id },
         { 
           $set: { 
             status: 'archived',

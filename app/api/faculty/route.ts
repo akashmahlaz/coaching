@@ -8,13 +8,13 @@ export const runtime = 'nodejs';
 export async function GET(request: NextRequest) {
   try {
     const client = await clientPromise;
-    const db = client.db("coaching");
+    const db = client.db("coaching-upsc");
 
     const { searchParams } = new URL(request.url);
     const specialization = searchParams.get('specialization');
     const limit = parseInt(searchParams.get('limit') || '0');
 
-    // Build query
+    // Build query - look for COACH role users (teachers)
     let query: any = { 
       role: 'COACH',
       status: { $ne: 'suspended' } // Don't show suspended teachers
@@ -36,55 +36,64 @@ export async function GET(request: NextRequest) {
       teachers.map(async (teacher) => {
         // Get courses count
         const coursesCount = await db.collection("courses")
-          .countDocuments({ teacherId: teacher.id, status: 'published' });
+          .countDocuments({ teacherId: teacher._id.toString(), status: 'published' });
 
-        // Get total students (unique enrollments)
-        const enrollments = await db.collection("enrollments")
-          .find({ teacherId: teacher.id })
-          .toArray();
-        
-        const totalStudents = new Set(enrollments.map(e => e.studentId)).size;
+        // Get total students (unique enrollments) - only if not manually set by admin
+        let totalStudents = teacher.totalStudents || 0;
+        if (!teacher.totalStudents) {
+          const enrollments = await db.collection("enrollments")
+            .find({ teacherId: teacher._id.toString() })
+            .toArray();
+          
+          totalStudents = new Set(enrollments.map(e => e.studentId)).size;
+        }
 
-        // Get reviews and ratings
-        const teacherCourses = await db.collection("courses")
-          .find({ teacherId: teacher.id })
-          .toArray();
-        
-        const courseIds = teacherCourses.map(c => c._id.toString());
-        
-        const reviews = await db.collection("reviews")
-          .find({ courseId: { $in: courseIds } })
-          .toArray();
+        // Get rating - use admin-set rating if available, otherwise calculate from reviews
+        let averageRating = teacher.rating || 0;
+        let totalReviews = 0;
+        if (!teacher.rating) {
+          const teacherCourses = await db.collection("courses")
+            .find({ teacherId: teacher._id.toString() })
+            .toArray();
+          
+          const courseIds = teacherCourses.map(c => c._id.toString());
+          
+          const reviews = await db.collection("reviews")
+            .find({ courseId: { $in: courseIds } })
+            .toArray();
 
-        const averageRating = reviews.length > 0 
-          ? reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length 
-          : 0;
+          averageRating = reviews.length > 0 
+            ? reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length 
+            : 0;
+          
+          totalReviews = reviews.length;
+        }
 
         // Get teacher profile (if exists)
         const profile = await db.collection("teacher_profiles").findOne({
-          teacherId: teacher.id
+          teacherId: teacher._id.toString()
         });
 
         return {
-          id: teacher.id,
+          id: teacher._id.toString(),
           name: teacher.name,
           email: teacher.email,
           image: teacher.image || profile?.image,
-          bio: profile?.bio || `Experienced educator specializing in ${teacher.specialization?.join(', ') || 'UPSC preparation'}`,
+          bio: teacher.bio || profile?.bio || `Experienced educator specializing in ${teacher.specialization?.join(', ') || 'UPSC preparation'}`,
           specialization: teacher.specialization || profile?.specialization || [],
-          qualifications: profile?.qualifications || [],
-          experience: profile?.experience || '5+ years',
+          qualifications: teacher.qualifications || profile?.qualifications || [],
+          experience: teacher.experience ? `${teacher.experience} years` : (profile?.experience || '5+ years'),
           rating: Math.round(averageRating * 10) / 10,
           totalStudents,
           totalCourses: coursesCount,
-          location: profile?.location || 'India',
+          location: teacher.location || profile?.location || 'India',
           languages: profile?.languages || ['English', 'Hindi'],
           achievements: profile?.achievements || [],
-          isVerified: profile?.isVerified || false,
+          isVerified: teacher.isVerified !== undefined ? teacher.isVerified : (profile?.isVerified || false),
           socialLinks: profile?.socialLinks || {},
           subjects: profile?.subjects || teacher.specialization || [],
           joinedDate: teacher.createdAt || new Date(),
-          totalReviews: reviews.length
+          totalReviews
         };
       })
     );

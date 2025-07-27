@@ -7,7 +7,7 @@ export const runtime = 'nodejs';
 // GET /api/students/[studentId]/payments - Get payment history
 export async function GET(
   request: NextRequest,
-  { params }: { params: { studentId: string } }
+  { params }: { params: Promise<{ studentId: string }> }
 ) {
   try {
     const session = await auth();
@@ -16,8 +16,10 @@ export async function GET(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
+    const { studentId } = await params;
+    
     // Students can only access their own payments
-    if (session.user.role === 'STUDENT' && session.user.id !== params.studentId) {
+    if (session.user.role === 'STUDENT' && session.user.id !== studentId) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
@@ -27,10 +29,10 @@ export async function GET(
     }
 
     const client = await clientPromise;
-    const db = client.db("coaching");
+    const db = client.db("coaching-upsc");
 
     const payments = await db.collection("payments")
-      .find({ studentId: params.studentId })
+      .find({ studentId: studentId })
       .sort({ completedAt: -1 })
       .toArray();
 

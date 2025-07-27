@@ -7,7 +7,7 @@ import { ObjectId } from "mongodb";
 export async function GET() {
   try {
     const client = await clientPromise;
-    const db = client.db("coaching");
+    const db = client.db("coaching-upsc");
     
     const courses = await db.collection("courses")
       .find({ status: "published" })
@@ -66,7 +66,7 @@ export async function POST(request: NextRequest) {
     }
     
     const client = await clientPromise;
-    const db = client.db("coaching");
+    const db = client.db("coaching-upsc");
     
     const courseData = {
       title,

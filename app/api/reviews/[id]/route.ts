@@ -8,14 +8,15 @@ export const runtime = 'nodejs';
 // GET /api/reviews/[id] - Get single review
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
     const client = await clientPromise;
-    const db = client.db("coaching");
+    const db = client.db("coaching-upsc");
 
     const review = await db.collection("reviews").findOne({
-      _id: new ObjectId(params.id)
+      _id: new ObjectId(id)
     });
 
     if (!review) {
@@ -61,7 +62,7 @@ export async function GET(
 // PUT /api/reviews/[id] - Update review (Student can edit their own, Admin can moderate)
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await auth();
@@ -70,13 +71,14 @@ export async function PUT(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
+    const { id } = await params;
     const reviewData = await request.json();
     const client = await clientPromise;
-    const db = client.db("coaching");
+    const db = client.db("coaching-upsc");
 
     // Get existing review
     const existingReview = await db.collection("reviews").findOne({
-      _id: new ObjectId(params.id)
+      _id: new ObjectId(id)
     });
 
     if (!existingReview) {
@@ -108,7 +110,7 @@ export async function PUT(
     }
 
     const result = await db.collection("reviews").updateOne(
-      { _id: new ObjectId(params.id) },
+      { _id: new ObjectId(id) },
       { $set: updateData }
     );
 
@@ -132,7 +134,7 @@ export async function PUT(
 // DELETE /api/reviews/[id] - Delete review (Student can delete their own, Admin can delete any)
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await auth();
@@ -141,12 +143,13 @@ export async function DELETE(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
+    const { id } = await params;
     const client = await clientPromise;
-    const db = client.db("coaching");
+    const db = client.db("coaching-upsc");
 
     // Get existing review
     const existingReview = await db.collection("reviews").findOne({
-      _id: new ObjectId(params.id)
+      _id: new ObjectId(id)
     });
 
     if (!existingReview) {
@@ -162,7 +165,7 @@ export async function DELETE(
     }
 
     const result = await db.collection("reviews").deleteOne({
-      _id: new ObjectId(params.id)
+      _id: new ObjectId(id)
     });
 
     // Update course rating

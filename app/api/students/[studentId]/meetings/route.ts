@@ -7,7 +7,7 @@ export const runtime = 'nodejs';
 // GET /api/students/[studentId]/meetings - Get meetings from enrolled courses
 export async function GET(
   request: NextRequest,
-  { params }: { params: { studentId: string } }
+  { params }: { params: Promise<{ studentId: string }> }
 ) {
   try {
     const session = await auth();
@@ -16,8 +16,10 @@ export async function GET(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
+    const { studentId } = await params;
+    
     // Students can only access their own meetings
-    if (session.user.role === 'STUDENT' && session.user.id !== params.studentId) {
+    if (session.user.role === 'STUDENT' && session.user.id !== studentId) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
@@ -27,12 +29,12 @@ export async function GET(
     }
 
     const client = await clientPromise;
-    const db = client.db("coaching");
+    const db = client.db("coaching-upsc");
 
     // Get student's enrolled courses
     const enrollments = await db.collection("enrollments")
       .find({ 
-        studentId: params.studentId,
+        studentId: studentId,
         status: 'active' 
       })
       .toArray();

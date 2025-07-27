@@ -39,7 +39,7 @@ export async function GET(
 // PUT /api/courses/[id] - Update a course (only by the course creator)
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await auth();
@@ -51,12 +51,13 @@ export async function PUT(
       );
     }
     
+    const { id } = await params;
     const client = await clientPromise;
-    const db = client.db("coaching");
+    const db = client.db("coaching-upsc");
     
     // Check if the course exists and belongs to the user
     const existingCourse = await db.collection("courses")
-      .findOne({ _id: new ObjectId(params.id), teacherId: session.user.id });
+      .findOne({ _id: new ObjectId(id), teacherId: session.user.id });
     
     if (!existingCourse) {
       return NextResponse.json(
@@ -72,7 +73,7 @@ export async function PUT(
     };
     
     const result = await db.collection("courses").updateOne(
-      { _id: new ObjectId(params.id) },
+      { _id: new ObjectId(id) },
       { $set: updateData }
     );
     
@@ -96,7 +97,7 @@ export async function PUT(
 // DELETE /api/courses/[id] - Delete a course (only by the course creator)
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await auth();
@@ -108,12 +109,13 @@ export async function DELETE(
       );
     }
     
+    const { id } = await params;
     const client = await clientPromise;
-    const db = client.db("coaching");
+    const db = client.db("coaching-upsc");
     
     // Check if the course exists and belongs to the user
     const existingCourse = await db.collection("courses")
-      .findOne({ _id: new ObjectId(params.id), teacherId: session.user.id });
+      .findOne({ _id: new ObjectId(id), teacherId: session.user.id });
     
     if (!existingCourse) {
       return NextResponse.json(
@@ -123,7 +125,7 @@ export async function DELETE(
     }
     
     const result = await db.collection("courses").deleteOne({
-      _id: new ObjectId(params.id)
+      _id: new ObjectId(id)
     });
     
     if (result.deletedCount === 0) {
