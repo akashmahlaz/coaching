@@ -48,17 +48,11 @@ interface RecentActivity {
 export default function AdminDashboard() {
   const { data: session, status } = useSession();
   const [loading, setLoading] = useState(true);
-  const [stats, setStats] = useState<AdminStats>({
-    totalUsers: 0,
-    totalTeachers: 0,
-    totalStudents: 0,
-    totalCourses: 0,
-    pendingRequests: 0,
-    monthlyRevenue: 0,
-    activeUsers: 0,
-    completedCourses: 0
-  });
-  const [recentActivity, setRecentActivity] = useState<RecentActivity[]>([]);
+  const [stats, setStats] = useState<AdminStats | null>(null);
+  const [activities, setActivities] = useState<RecentActivity[]>([]);
+  const [users, setUsers] = useState<any[]>([]);
+  const [courses, setCourses] = useState<any[]>([]);
+  const [testimonials, setTestimonials] = useState<any[]>([]);
 
   // Check if user is admin
   useEffect(() => {
@@ -70,56 +64,43 @@ export default function AdminDashboard() {
 
   useEffect(() => {
     if (session?.user?.role === "ADMIN") {
-      fetchAdminData();
+      fetchDashboardData();
     }
   }, [session]);
 
-  const fetchAdminData = async () => {
+  const fetchDashboardData = async () => {
     try {
-      // Mock data for now - replace with actual API calls
-      setStats({
-        totalUsers: 1247,
-        totalTeachers: 45,
-        totalStudents: 1202,
-        totalCourses: 87,
-        pendingRequests: 12,
-        monthlyRevenue: 245000,
-        activeUsers: 856,
-        completedCourses: 234
-      });
-
-      setRecentActivity([
-        {
-          id: '1',
-          type: 'user_registered',
-          message: 'New student registered: Rahul Kumar',
-          timestamp: '2 hours ago',
-          user: 'Rahul Kumar'
-        },
-        {
-          id: '2',
-          type: 'teacher_approved',
-          message: 'Teacher application approved: Dr. Priya Sharma',
-          timestamp: '4 hours ago',
-          user: 'Dr. Priya Sharma'
-        },
-        {
-          id: '3',
-          type: 'course_created',
-          message: 'New course created: UPSC Mains Strategy',
-          timestamp: '6 hours ago'
-        },
-        {
-          id: '4',
-          type: 'payment_received',
-          message: 'Payment received for UPSC Foundation Course',
-          timestamp: '8 hours ago'
-        }
+      setLoading(true);
+      const [statsRes, usersRes, coursesRes, testimonialsRes] = await Promise.all([
+        fetch('/api/admin/dashboard'),
+        fetch('/api/admin/users'),
+        fetch('/api/courses'),
+        fetch('/api/testimonials?status=pending')
       ]);
 
-      setLoading(false);
+      if (statsRes.ok) {
+        const statsData = await statsRes.json();
+        setStats(statsData.stats);
+        setActivities(statsData.recentActivity);
+      }
+
+      if (usersRes.ok) {
+        const usersData = await usersRes.json();
+        setUsers(usersData.slice(0, 10));
+      }
+
+      if (coursesRes.ok) {
+        const coursesData = await coursesRes.json();
+        setCourses(coursesData.slice(0, 10));
+      }
+
+      if (testimonialsRes.ok) {
+        const testimonialsData = await testimonialsRes.json();
+        setTestimonials(testimonialsData);
+      }
     } catch (error) {
-      console.error("Error fetching admin data:", error);
+      console.error('Error fetching dashboard data:', error);
+    } finally {
       setLoading(false);
     }
   };
@@ -181,7 +162,7 @@ export default function AdminDashboard() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm font-medium text-muted-foreground">Total Users</p>
-                <p className="text-2xl font-bold">{stats.totalUsers.toLocaleString()}</p>
+                <p className="text-2xl font-bold">{stats?.totalUsers?.toLocaleString() || 0}</p>
                 <p className="text-xs text-green-600">+12% this month</p>
               </div>
               <Users className="h-8 w-8 text-blue-600" />
@@ -194,7 +175,7 @@ export default function AdminDashboard() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm font-medium text-muted-foreground">Total Courses</p>
-                <p className="text-2xl font-bold">{stats.totalCourses}</p>
+                <p className="text-2xl font-bold">{stats?.totalCourses || 0}</p>
                 <p className="text-xs text-green-600">+5 new this week</p>
               </div>
               <BookOpen className="h-8 w-8 text-green-600" />
@@ -207,7 +188,7 @@ export default function AdminDashboard() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm font-medium text-muted-foreground">Monthly Revenue</p>
-                <p className="text-2xl font-bold">₹{stats.monthlyRevenue.toLocaleString()}</p>
+                <p className="text-2xl font-bold">₹{stats?.monthlyRevenue?.toLocaleString() || 0}</p>
                 <p className="text-xs text-green-600">+18% from last month</p>
               </div>
               <TrendingUp className="h-8 w-8 text-yellow-600" />
@@ -220,7 +201,7 @@ export default function AdminDashboard() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm font-medium text-muted-foreground">Pending Requests</p>
-                <p className="text-2xl font-bold">{stats.pendingRequests}</p>
+                <p className="text-2xl font-bold">{stats?.pendingRequests || 0}</p>
                 <p className="text-xs text-orange-600">Needs attention</p>
               </div>
               <Clock className="h-8 w-8 text-orange-600" />
@@ -252,7 +233,7 @@ export default function AdminDashboard() {
                 <Link href="/admin/request">
                   <Button className="w-full justify-start" variant="outline">
                     <UserCheck className="h-4 w-4 mr-2" />
-                    Review Teacher Applications ({stats.pendingRequests})
+                    Review Teacher Applications ({stats?.pendingRequests || 0})
                   </Button>
                 </Link>
                 
@@ -282,7 +263,7 @@ export default function AdminDashboard() {
                 <CardDescription>Latest platform activities</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                {recentActivity.map((activity) => (
+                {activities.map((activity) => (
                   <div key={activity.id} className="flex items-start gap-3 p-3 bg-muted/50 rounded-lg">
                     <div className="mt-0.5">
                       {getActivityIcon(activity.type)}
@@ -308,11 +289,11 @@ export default function AdminDashboard() {
                   <div className="flex items-center justify-between">
                     <span className="text-sm">Students</span>
                     <div className="flex items-center gap-2">
-                      <span className="text-sm font-medium">{stats.totalStudents}</span>
+                      <span className="text-sm font-medium">{stats?.totalStudents || 0}</span>
                       <div className="w-16 h-2 bg-muted rounded-full overflow-hidden">
                         <div 
                           className="h-full bg-blue-600 rounded-full"
-                          style={{ width: `${(stats.totalStudents / stats.totalUsers) * 100}%` }}
+                          style={{ width: `${stats?.totalUsers ? (stats.totalStudents / stats.totalUsers) * 100 : 0}%` }}
                         />
                       </div>
                     </div>
@@ -320,11 +301,11 @@ export default function AdminDashboard() {
                   <div className="flex items-center justify-between">
                     <span className="text-sm">Teachers</span>
                     <div className="flex items-center gap-2">
-                      <span className="text-sm font-medium">{stats.totalTeachers}</span>
+                      <span className="text-sm font-medium">{stats?.totalTeachers || 0}</span>
                       <div className="w-16 h-2 bg-muted rounded-full overflow-hidden">
                         <div 
                           className="h-full bg-green-600 rounded-full"
-                          style={{ width: `${(stats.totalTeachers / stats.totalUsers) * 100}%` }}
+                          style={{ width: `${stats?.totalUsers ? (stats.totalTeachers / stats.totalUsers) * 100 : 0}%` }}
                         />
                       </div>
                     </div>
@@ -341,16 +322,16 @@ export default function AdminDashboard() {
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="text-sm">Total Courses</span>
-                    <span className="font-medium">{stats.totalCourses}</span>
+                    <span className="font-medium">{stats?.totalCourses || 0}</span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-sm">Completed</span>
-                    <span className="font-medium">{stats.completedCourses}</span>
+                    <span className="font-medium">{stats?.completedCourses || 0}</span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-sm">Success Rate</span>
                     <span className="font-medium text-green-600">
-                      {Math.round((stats.completedCourses / stats.totalCourses) * 100)}%
+                      {stats?.totalCourses ? Math.round((stats.completedCourses / stats.totalCourses) * 100) : 0}%
                     </span>
                   </div>
                 </div>
@@ -431,7 +412,7 @@ export default function AdminDashboard() {
             <CardContent>
               <div className="text-center py-8">
                 <UserCheck className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
-                <p className="text-muted-foreground">{stats.pendingRequests} applications pending review</p>
+                <p className="text-muted-foreground">{stats?.pendingRequests || 0} applications pending review</p>
                 <Link href="/admin/request">
                   <Button className="mt-4">
                     Review Applications

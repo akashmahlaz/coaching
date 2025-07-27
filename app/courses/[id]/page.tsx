@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { BookOpen, Users, Clock, MapPin, GraduationCap, CheckCircle, Star, ArrowLeft } from "lucide-react";
+import { BookOpen, Users, Clock, MapPin, GraduationCap, CheckCircle, Star, ArrowLeft, MessageSquare, ThumbsUp } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -31,6 +31,22 @@ interface Course {
   totalClasses: number;
   syllabus?: string;
   createdAt: string;
+  averageRating?: number;
+  totalReviews?: number;
+}
+
+interface Review {
+  id: string;
+  rating: number;
+  comment: string;
+  createdAt: string;
+  student: {
+    id: string;
+    name: string;
+    image?: string;
+  };
+  helpful: number;
+  reported: boolean;
 }
 
 // Component to display structured syllabus
@@ -224,17 +240,48 @@ export default function CourseDetailPage() {
   const params = useParams();
   const courseId = params.id as string;
   const [course, setCourse] = useState<Course | null>(null);
+  const [reviews, setReviews] = useState<Review[]>([]);
   const [loading, setLoading] = useState(true);
+  const [reviewsLoading, setReviewsLoading] = useState(false);
   const [enrolling, setEnrolling] = useState(false);
   const [isEnrolled, setIsEnrolled] = useState(false);
+  const [reviewPage, setReviewPage] = useState(1);
+  const [hasMoreReviews, setHasMoreReviews] = useState(true);
   const { data: session } = useSession();
 
   useEffect(() => {
     if (courseId) {
       fetchCourse();
       checkEnrollmentStatus();
+      fetchReviews();
     }
   }, [courseId, session]);
+
+  const fetchReviews = async (page = 1) => {
+    try {
+      setReviewsLoading(true);
+      const response = await fetch(`/api/reviews?courseId=${courseId}&page=${page}&limit=5`);
+      if (response.ok) {
+        const data = await response.json();
+        if (page === 1) {
+          setReviews(data.reviews);
+        } else {
+          setReviews(prev => [...prev, ...data.reviews]);
+        }
+        setHasMoreReviews(data.pagination.page < data.pagination.pages);
+      }
+    } catch (error) {
+      console.error("Error fetching reviews:", error);
+    } finally {
+      setReviewsLoading(false);
+    }
+  };
+
+  const loadMoreReviews = () => {
+    const nextPage = reviewPage + 1;
+    setReviewPage(nextPage);
+    fetchReviews(nextPage);
+  };
 
   const checkEnrollmentStatus = async () => {
     if (!session?.user?.id || session.user.role !== 'STUDENT') return;
@@ -683,20 +730,126 @@ export default function CourseDetailPage() {
               
               <div className="text-center">
                 <div className="flex items-center justify-center mb-2">
-                  <Star className="h-4 w-4 text-yellow-400 fill-current" />
-                  <Star className="h-4 w-4 text-yellow-400 fill-current" />
-                  <Star className="h-4 w-4 text-yellow-400 fill-current" />
-                  <Star className="h-4 w-4 text-yellow-400 fill-current" />
-                  <Star className="h-4 w-4 text-yellow-400 fill-current" />
-                  <span className="ml-2 text-sm font-medium">5.0</span>
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <Star 
+                      key={star} 
+                      className={`h-4 w-4 ${
+                        star <= Math.floor(course.averageRating || 0) 
+                          ? 'text-yellow-400 fill-current' 
+                          : 'text-gray-300'
+                      }`} 
+                    />
+                  ))}
+                  <span className="ml-2 text-sm font-medium">
+                    {course.averageRating?.toFixed(1) || '0.0'}
+                  </span>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Based on student reviews
+                  Based on {course.totalReviews || 0} student reviews
                 </p>
               </div>
             </CardContent>
           </Card>
         </div>
+      </div>
+
+      {/* Reviews Section */}
+      <div className="mt-12">
+        <Card>
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <div>
+                <CardTitle className="flex items-center gap-2">
+                  <MessageSquare className="h-5 w-5" />
+                  Student Reviews
+                </CardTitle>
+                <CardDescription>
+                  What our students say about this course
+                </CardDescription>
+              </div>
+              {course?.averageRating && (
+                <div className="text-right">
+                  <div className="flex items-center gap-1 mb-1">
+                    <Star className="h-4 w-4 text-yellow-400 fill-current" />
+                    <span className="font-semibold">{course.averageRating.toFixed(1)}</span>
+                    <span className="text-sm text-muted-foreground">
+                      ({course.totalReviews} reviews)
+                    </span>
+                  </div>
+                </div>
+              )}
+            </div>
+          </CardHeader>
+          <CardContent>
+            {reviews.length === 0 && !reviewsLoading ? (
+              <div className="text-center py-8">
+                <MessageSquare className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                <h3 className="text-lg font-semibold mb-2">No Reviews Yet</h3>
+                <p className="text-muted-foreground">
+                  Be the first to share your experience with this course!
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-6">
+                {reviews.map((review) => (
+                  <div key={review.id} className="border-b pb-6 last:border-b-0">
+                    <div className="flex items-start gap-4">
+                      <Avatar className="h-10 w-10">
+                        <AvatarImage src={review.student.image} />
+                        <AvatarFallback>
+                          {review.student.name.split(' ').map(n => n[0]).join('')}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="flex-1">
+                        <div className="flex items-center justify-between mb-2">
+                          <div>
+                            <h4 className="font-semibold">{review.student.name}</h4>
+                            <div className="flex items-center gap-1">
+                              {[1, 2, 3, 4, 5].map((star) => (
+                                <Star 
+                                  key={star} 
+                                  className={`h-3 w-3 ${
+                                    star <= review.rating 
+                                      ? 'text-yellow-400 fill-current' 
+                                      : 'text-gray-300'
+                                  }`} 
+                                />
+                              ))}
+                              <span className="text-sm text-muted-foreground ml-1">
+                                {new Date(review.createdAt).toLocaleDateString()}
+                              </span>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <Button variant="ghost" size="sm" className="text-xs">
+                              <ThumbsUp className="h-3 w-3 mr-1" />
+                              {review.helpful}
+                            </Button>
+                          </div>
+                        </div>
+                        <p className="text-sm text-muted-foreground leading-relaxed">
+                          {review.comment}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+                
+                {hasMoreReviews && (
+                  <div className="text-center pt-4">
+                    <Button 
+                      variant="outline" 
+                      onClick={loadMoreReviews}
+                      disabled={reviewsLoading}
+                    >
+                      {reviewsLoading ? 'Loading...' : 'Load More Reviews'}
+                    </Button>
+                  </div>
+                )}
+              </div>
+            )}
+          </CardContent>
+        </Card>
       </div>
     </div>
   );
