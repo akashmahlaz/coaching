@@ -406,15 +406,6 @@ export default function StudentDashboard() {
           <TabsTrigger value="payments" className="py-3 rounded-xl">
             <File className="h-4 w-4 mr-2" /> Payments
           </TabsTrigger>
-          <TabsTrigger value="schedule" className="py-3 rounded-xl">
-            <Calendar className="h-4 w-4 mr-2" /> Schedule
-          </TabsTrigger>
-          <TabsTrigger value="progress" className="py-3 rounded-xl">
-            <TrendingUp className="h-4 w-4 mr-2" /> Progress
-          </TabsTrigger>
-          <TabsTrigger value="resources" className="py-3 rounded-xl">
-            <Bookmark className="h-4 w-4 mr-2" /> Resources
-          </TabsTrigger>
         </TabsList>
 
         {/* Overview Tab */}
@@ -600,11 +591,11 @@ export default function StudentDashboard() {
         </TabsContent>
 
         {/* Meetings Tab */}
-        <TabsContent value="meetings" className="space-y-6">
-          <div className="flex justify-between items-center">
-            <h2 className="text-2xl font-bold text-foreground">Course Meetings</h2>
-            <div className="flex items-center gap-2">
-              <Badge variant="outline" className="text-primary">
+        <TabsContent value="meetings" className="space-y-4 sm:space-y-6">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-0">
+            <h2 className="text-xl sm:text-2xl font-bold text-foreground">Course Meetings</h2>
+            <div className="flex items-center gap-2 w-full sm:w-auto">
+              <Badge variant="outline" className="text-primary text-xs sm:text-sm">
                 {meetings.filter(m => m.status === 'scheduled').length} Upcoming
               </Badge>
               <Button 
@@ -612,92 +603,97 @@ export default function StudentDashboard() {
                 size="sm" 
                 onClick={fetchMeetings}
                 disabled={loading}
+                className="flex-1 sm:flex-none text-xs sm:text-sm"
               >
-                <Timer className="h-4 w-4 mr-2" />
+                <Timer className="h-3 w-3 sm:h-4 sm:w-4 mr-1 sm:mr-2" />
                 {loading ? 'Refreshing...' : 'Refresh'}
               </Button>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-4">
+          <div className="grid grid-cols-1 gap-3 sm:gap-4">
             {meetings.length > 0 ? (
               meetings.map((meeting) => (
                 <Card 
                   key={meeting.id} 
-                  className={`border-l-4 rounded-2xl overflow-hidden shadow-lg ${
+                  className={`border-l-4 rounded-xl sm:rounded-2xl overflow-hidden shadow-lg ${
                     meeting.status === 'live' ? 'border-red-500 bg-red-500/10' : 
                     meeting.status === 'scheduled' ? 'border-primary' : 'border-muted-foreground/20'
                   }`}
                 >
-                  <CardContent className="p-6">
-                    <div className="flex flex-col md:flex-row items-start justify-between gap-6">
+                  <CardContent className="p-4 sm:p-6">
+                    <div className="flex flex-col gap-4 sm:gap-6">
                       <div className="flex-1">
-                        <div className="flex items-start gap-4 mb-4">
+                        <div className="flex items-start gap-3 sm:gap-4 mb-3 sm:mb-4">
                           <div className="flex-shrink-0">
                             {meeting.course?.image ? (
                               <Image
                                 src={meeting.course.image}
                                 alt={meeting.course.title}
-                                width={56}
-                                height={56}
-                                className="rounded-xl object-cover border shadow-sm"
+                                width={48}
+                                height={48}
+                                className="w-12 h-12 sm:w-14 sm:h-14 rounded-lg sm:rounded-xl object-cover border shadow-sm"
                               />
                             ) : (
-                              <div className="w-14 h-14 bg-muted rounded-xl flex items-center justify-center border shadow-sm">
-                                <BookOpen className="h-6 w-6 text-muted-foreground" />
+                              <div className="w-12 h-12 sm:w-14 sm:h-14 bg-muted rounded-lg sm:rounded-xl flex items-center justify-center border shadow-sm">
+                                <BookOpen className="h-4 w-4 sm:h-6 sm:w-6 text-muted-foreground" />
                               </div>
                             )}
                           </div>
-                          <div>
-                            <h3 className="font-semibold text-xl text-foreground">{meeting.topic}</h3>
-                            <p className="text-sm text-muted-foreground">
+                          <div className="min-w-0">
+                            <h3 className="font-semibold text-base sm:text-lg lg:text-xl text-foreground line-clamp-1">{meeting.topic}</h3>
+                            <p className="text-xs sm:text-sm text-muted-foreground truncate">
                               {meeting.course?.title || meeting.courseTitle}
                             </p>
-                            <p className="text-sm text-muted-foreground">
+                            <p className="text-xs sm:text-sm text-muted-foreground">
                               by {meeting.teacherName}
                             </p>
                           </div>
                         </div>
                         
-                        <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground mb-4">
-                          <div className="flex items-center gap-2 bg-muted px-3 py-1 rounded-full">
-                            <Calendar className="h-4 w-4 text-primary" />
-                            {new Date(meeting.scheduledAt).toLocaleDateString('en-US', {
-                              weekday: 'short',
-                              month: 'short',
-                              day: 'numeric'
-                            })}
+                        <div className="flex flex-wrap items-center gap-2 sm:gap-4 text-xs sm:text-sm text-muted-foreground mb-3 sm:mb-4">
+                          <div className="flex items-center gap-1 sm:gap-2 bg-muted px-2 sm:px-3 py-1 rounded-full">
+                            <Calendar className="h-3 w-3 sm:h-4 sm:w-4 text-primary" />
+                            <span className="whitespace-nowrap">
+                              {new Date(meeting.scheduledAt).toLocaleDateString('en-US', {
+                                weekday: 'short',
+                                month: 'short',
+                                day: 'numeric'
+                              })}
+                            </span>
                           </div>
-                          <div className="flex items-center gap-2 bg-muted px-3 py-1 rounded-full">
-                            <Clock className="h-4 w-4 text-primary" />
-                            {new Date(meeting.scheduledAt).toLocaleTimeString('en-US', {
-                              hour: '2-digit',
-                              minute: '2-digit'
-                            })} ({meeting.duration} min)
+                          <div className="flex items-center gap-1 sm:gap-2 bg-muted px-2 sm:px-3 py-1 rounded-full">
+                            <Clock className="h-3 w-3 sm:h-4 sm:w-4 text-primary" />
+                            <span className="whitespace-nowrap">
+                              {new Date(meeting.scheduledAt).toLocaleTimeString('en-US', {
+                                hour: '2-digit',
+                                minute: '2-digit'
+                              })} ({meeting.duration}min)
+                            </span>
                           </div>
                           <Badge 
                             variant={meeting.status === 'live' ? 'destructive' : 
                                     meeting.status === 'scheduled' ? 'default' : 
                                     'outline'}
-                            className={meeting.status === 'live' ? 'animate-pulse' : ''}
+                            className={`text-xs ${meeting.status === 'live' ? 'animate-pulse' : ''}`}
                           >
-                            {meeting.status === 'live' ? '🔴 Live Now' : 
+                            {meeting.status === 'live' ? '🔴 Live' : 
                              meeting.status === 'scheduled' ? '📅 Scheduled' : 
                              '✅ Completed'}
                           </Badge>
                         </div>
 
                         {meeting.description && (
-                          <div className="bg-muted p-4 rounded-lg mb-4">
-                            <h4 className="font-medium text-foreground mb-2">Meeting Description:</h4>
-                            <p className="text-sm text-muted-foreground">
+                          <div className="bg-muted p-3 sm:p-4 rounded-lg mb-3 sm:mb-4">
+                            <h4 className="font-medium text-foreground mb-2 text-sm sm:text-base">Meeting Description:</h4>
+                            <p className="text-xs sm:text-sm text-muted-foreground">
                               {meeting.description}
                             </p>
                           </div>
                         )}
                       </div>
                       
-                      <div className="flex flex-col gap-2 min-w-[180px]">
+                      <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto sm:min-w-[180px]">
                         {meeting.status === 'live' && (
                           <Button
                             size="sm"
@@ -958,164 +954,6 @@ export default function StudentDashboard() {
               </CardContent>
             </Card>
           )}
-        </TabsContent>
-
-        {/* Schedule Tab */}
-        <TabsContent value="schedule" className="space-y-6">
-          <Card className="border-0 shadow-lg rounded-2xl overflow-hidden">
-            <CardHeader className="bg-gradient-to-r from-primary to-primary/90 text-primary-foreground">
-              <div className="flex items-center justify-between">
-                <div>
-                  <CardTitle>Weekly Schedule</CardTitle>
-                  <CardDescription className="text-primary/80">Your upcoming classes and study sessions</CardDescription>
-                </div>
-                <Calendar className="h-6 w-6" />
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="text-center py-12">
-                <div className="bg-muted w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6">
-                  <Calendar className="h-10 w-10 text-muted-foreground" />
-                </div>
-                <h3 className="text-xl font-semibold text-foreground mb-2">Schedule Planner Coming Soon!</h3>
-                <p className="text-muted-foreground max-w-md mx-auto mb-6">
-                  We're building an integrated schedule planner to help you manage your classes and study sessions.
-                </p>
-                <Button variant="outline">
-                  <Bell className="h-4 w-4 mr-2" />
-                  Notify Me When Available
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        {/* Progress Tab */}
-        <TabsContent value="progress" className="space-y-6">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <Card className="border-0 shadow-lg rounded-2xl overflow-hidden">
-              <CardHeader className="bg-gradient-to-r from-primary to-primary/90 text-primary-foreground">
-                <div className="flex items-center justify-between">
-                  <CardTitle>Overall Progress</CardTitle>
-                  <TrendingUp className="h-6 w-6" />
-                </div>
-              </CardHeader>
-              <CardContent className="p-6">
-                <div className="text-center mb-8">
-                  <div className="inline-block bg-muted p-6 rounded-full mb-4">
-                    <div className="text-5xl font-bold text-primary">{stats.averageProgress}%</div>
-                  </div>
-                  <p className="text-muted-foreground">Average completion across all courses</p>
-                </div>
-                
-                <div className="space-y-5">
-                  {enrolledCourses.map((course) => (
-                    <div key={course.id} className="space-y-2">
-                      <div className="flex items-center justify-between text-sm text-foreground">
-                        <span className="font-medium">{course.title}</span>
-                        <span>{course.progress}%</span>
-                      </div>
-                      <Progress 
-                        value={course.progress} 
-                        className="h-3 bg-muted" 
-                      />
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-            
-            <Card className="border-0 shadow-lg rounded-2xl overflow-hidden">
-              <CardHeader className="bg-gradient-to-r from-amber-600 to-orange-600 text-amber-50">
-                <div className="flex items-center justify-between">
-                  <CardTitle>Achievements</CardTitle>
-                  <Trophy className="h-6 w-6" />
-                </div>
-              </CardHeader>
-              <CardContent className="p-6">
-                <div className="text-center py-8">
-                  <div className="inline-block bg-muted p-6 rounded-full mb-6">
-                    <Trophy className="h-12 w-12 text-amber-600 dark:text-amber-400 mx-auto" />
-                  </div>
-                  <h3 className="text-xl font-semibold text-foreground mb-2">Unlock Your Potential</h3>
-                  <p className="text-muted-foreground max-w-md mx-auto">
-                    Complete courses to earn certificates and achievements. Your progress is being tracked!
-                  </p>
-                  
-                  <div className="mt-8 grid grid-cols-3 gap-4">
-                    {[1, 2, 3].map((item) => (
-                      <div key={item} className="bg-muted rounded-xl p-4 text-center">
-                        <div className="bg-muted-foreground/10 border-2 border-dashed rounded-xl w-16 h-16 mx-auto" />
-                        <div className="h-4 bg-muted-foreground/10 rounded mt-3 w-3/4 mx-auto"></div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        </TabsContent>
-
-        {/* Resources Tab */}
-        <TabsContent value="resources" className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <Card className="border-0 shadow-lg rounded-2xl overflow-hidden">
-              <CardHeader className="bg-gradient-to-r from-primary to-primary/90 text-primary-foreground">
-                <div className="flex items-center justify-between">
-                  <CardTitle className="flex items-center gap-2">
-                    <FileText className="h-5 w-5" />
-                    Study Materials
-                  </CardTitle>
-                </div>
-              </CardHeader>
-              <CardContent className="p-6">
-                <div className="bg-muted rounded-xl p-4 mb-4">
-                  <p className="text-foreground">Access PDFs, notes, and study guides for all your courses</p>
-                </div>
-                <Button className="w-full">
-                  Browse Materials
-                </Button>
-              </CardContent>
-            </Card>
-            
-            <Card className="border-0 shadow-lg rounded-2xl overflow-hidden">
-              <CardHeader className="bg-gradient-to-r from-green-600 to-teal-600 text-green-50">
-                <div className="flex items-center justify-between">
-                  <CardTitle className="flex items-center gap-2">
-                    <Target className="h-5 w-5" />
-                    Practice Tests
-                  </CardTitle>
-                </div>
-              </CardHeader>
-              <CardContent className="p-6">
-                <div className="bg-muted rounded-xl p-4 mb-4">
-                  <p className="text-foreground">Take mock tests and quizzes to evaluate your preparation level</p>
-                </div>
-                <Button className="w-full bg-green-600 hover:bg-green-700 text-green-50">
-                  Start Practice Test
-                </Button>
-              </CardContent>
-            </Card>
-            
-            <Card className="border-0 shadow-lg rounded-2xl overflow-hidden">
-              <CardHeader className="bg-gradient-to-r from-purple-600 to-pink-600 text-purple-50">
-                <div className="flex items-center justify-between">
-                  <CardTitle className="flex items-center gap-2">
-                    <Bell className="h-5 w-5" />
-                    Announcements
-                  </CardTitle>
-                </div>
-              </CardHeader>
-              <CardContent className="p-6">
-                <div className="bg-muted rounded-xl p-4 mb-4">
-                  <p className="text-foreground">Stay updated with important announcements from your instructors</p>
-                </div>
-                <Button className="w-full bg-purple-600 hover:bg-purple-700 text-purple-50">
-                  View Announcements
-                </Button>
-              </CardContent>
-            </Card>
-          </div>
         </TabsContent>
       </Tabs>
     </div>
