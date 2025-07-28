@@ -3,17 +3,116 @@ import { auth } from "@/auth";
 import { getDatabase } from "@/lib/db";
 import { ObjectId } from "mongodb";
 
-// GET /api/courses - Fetch all published courses
-export async function GET() {
+// GET /api/courses - Fetch courses with query parameters
+export async function GET(request: NextRequest) {
   try {
+    const { searchParams } = new URL(request.url);
+    const limit = searchParams.get("limit");
+    const sort = searchParams.get("sort") || "createdAt";
+    const order = searchParams.get("order") || "desc";
+    const status = searchParams.get("status") || "published";
+    
     const db = await getDatabase();
     
-    const courses = await db.collection("courses")
-      .find({ status: "published" })
-      .sort({ createdAt: -1 })
-      .toArray();
+    // Use aggregation to join with users collection to get teacher info
+    const pipeline = [
+      { $match: { status } },
+      {
+        $addFields: {
+          teacherObjectId: {
+            $cond: {
+              if: { $type: "$teacherId" },
+              then: {
+                $cond: {
+                  if: { $eq: [{ $type: "$teacherId" }, "objectId"] },
+                  then: "$teacherId",
+                  else: { $toObjectId: "$teacherId" }
+                }
+              },
+              else: null
+            }
+          }
+        }
+      },
+      {
+        $lookup: {
+          from: "users",
+          localField: "teacherObjectId",
+          foreignField: "_id",
+          as: "teacherFromDb"
+        }
+      },
+      {
+        $addFields: {
+          teacher: {
+            $cond: {
+              if: { $gt: [{ $size: "$teacherFromDb" }, 0] },
+              then: {
+                name: { $arrayElemAt: ["$teacherFromDb.name", 0] },
+                email: { $arrayElemAt: ["$teacherFromDb.email", 0] },
+                image: { $arrayElemAt: ["$teacherFromDb.image", 0] },
+                photo: { $arrayElemAt: ["$teacherFromDb.photo", 0] }
+              },
+              else: {
+                name: "$teacherName",
+                email: "$teacherEmail",
+                image: null,
+                photo: null
+              }
+            }
+          }
+        }
+      },
+      {
+        $project: {
+          title: 1,
+          description: 1,
+          category: 1,
+          price: 1,
+          duration: 1,
+          level: 1,
+          deliveryMode: 1,
+          totalClasses: 1,
+          syllabus: 1,
+          prerequisites: 1,
+          outcomes: 1,
+          materials: 1,
+          assessments: 1,
+          tags: 1,
+          status: 1,
+          createdAt: 1,
+          updatedAt: 1,
+          enrollmentCount: { $ifNull: ["$enrolledCount", 0] },
+          image: 1,
+          teacher: 1
+        }
+      }
+    ];
+
+    // Apply sorting
+    const sortOrder = order === "desc" ? -1 : 1;
+    pipeline.push({ $sort: { [sort]: sortOrder } });
     
-    return NextResponse.json(courses);
+    // Apply limit if specified
+    if (limit) {
+      pipeline.push({ $limit: parseInt(limit) });
+    }
+    
+    const courses = await db.collection("courses").aggregate(pipeline).toArray();
+    
+    // Convert _id to id for frontend compatibility
+    const coursesWithId = courses.map(course => ({
+      ...course,
+      id: course._id.toString(),
+      // Ensure teacher field exists even if no teacher found
+      teacher: course.teacher || {
+        name: "Expert Faculty",
+        image: "/logo.jpg",
+        email: null
+      }
+    }));
+    
+    return NextResponse.json(coursesWithId);
   } catch (error) {
     console.error("Error fetching courses:", error);
     return NextResponse.json(

@@ -1,7 +1,7 @@
 "use client";
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Users, Star, Play, Award, Clock, TrendingUp, CheckCircle, Video, MessageCircle } from "lucide-react";
+import { Users, Star, Play, Award, Clock, TrendingUp, CheckCircle, Video, MessageCircle, BookOpen, Calendar, IndianRupee, User, ChevronRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import Link from "next/link";
@@ -20,6 +20,7 @@ export default function HomePage() {
   return (
     <div className="flex flex-col">
       <HeroSection />
+      <LatestCoursesSection />
       <FacultyPanel />
       <TestimonialsSection />
     </div>
@@ -29,11 +30,32 @@ export default function HomePage() {
 function HeroSection() {
   const [isLoading, setIsLoading] = useState(true);
   const [registrationProgress] = useState(33);
+  const [latestCourse, setLatestCourse] = useState<any>(null);
 
   useEffect(() => {
     const timer = setTimeout(() => setIsLoading(false), 2000);
+    fetchLatestCourse();
     return () => clearTimeout(timer);
   }, []);
+
+  const fetchLatestCourse = async () => {
+    try {
+      const response = await fetch('/api/courses?limit=1&sort=createdAt&order=desc');
+      if (response.ok) {
+        const data = await response.json();
+        console.log('Latest course data:', data); // Debug log
+        if (data.length > 0) {
+          // Handle both _id and id fields from MongoDB
+          const course = data[0];
+          course.id = course.id || course._id;
+          console.log('Course with ID:', course); // Debug log
+          setLatestCourse(course);
+        }
+      }
+    } catch (error) {
+      console.error('Error fetching latest course:', error);
+    }
+  };
 
   const recentUsers = [
     { name: "Sarah J.", image: "https://images.unsplash.com/photo-1667655861998-46fe4c29a4cf?q=80&w=870&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" },
@@ -86,7 +108,7 @@ function HeroSection() {
 
               <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center lg:justify-start">
                 <Button asChild size="lg" className="h-12 sm:h-14 px-6 sm:px-8 text-sm sm:text-base bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 shadow-lg hover:shadow-xl transition-all">
-                  <Link href="/courses">
+                  <Link href={latestCourse ? `/courses/${latestCourse.id || latestCourse._id}` : "/courses"}>
                     <Users className="mr-2 h-4 sm:h-5 w-4 sm:w-5" />
                     Enroll Now
                   </Link>
@@ -295,6 +317,262 @@ function HeroSection() {
         </div>
       </section>
     </TooltipProvider>
+  );
+}
+
+function LatestCoursesSection() {
+  const [courses, setCourses] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchLatestCourses();
+  }, []);
+
+  const fetchLatestCourses = async () => {
+    try {
+      setLoading(true);
+      const response = await fetch('/api/courses?limit=6&sort=createdAt&order=desc&status=published');
+      if (response.ok) {
+        const data = await response.json();
+        console.log('Courses data:', data); // Debug log
+        // Handle both _id and id fields from MongoDB
+        const coursesWithIds = data.map((course: any) => ({
+          ...course,
+          id: course.id || course._id
+        }));
+        console.log('Courses with IDs:', coursesWithIds); // Debug log
+        setCourses(coursesWithIds);
+      }
+    } catch (error) {
+      console.error('Error fetching courses:', error);
+      // Fallback to sample courses if API fails
+      setCourses([
+        {
+          id: 1,
+          title: "Complete UPSC CSE Foundation Course 2025",
+          description: "Comprehensive foundation course covering all subjects with expert guidance and study materials.",
+          price: 15999,
+          duration: "12 months",
+          level: "UPSC CSE",
+          category: "Foundation",
+          totalClasses: 180,
+          createdAt: new Date().toISOString(),
+          teacher: { name: "Anurag Kashyap", image: "/ANURAGji.png" },
+          enrollmentCount: 234
+        },
+        {
+          id: 2,
+          title: "UPSC Prelims Test Series 2025",
+          description: "Intensive test series with detailed solutions and performance analysis for Prelims preparation.",
+          price: 5999,
+          duration: "6 months",
+          level: "UPSC CSE",
+          category: "Prelims",
+          totalClasses: 50,
+          createdAt: new Date().toISOString(),
+          teacher: { name: "Gourav Maurya", image: "/logo.jpg" },
+          enrollmentCount: 456
+        },
+        {
+          id: 3,
+          title: "Current Affairs Mastery Program",
+          description: "Daily current affairs analysis with monthly magazines and weekly tests.",
+          price: 3999,
+          duration: "12 months",
+          level: "UPSC CSE",
+          category: "Current Affairs",
+          totalClasses: 365,
+          createdAt: new Date().toISOString(),
+          teacher: { name: "Abhishek Tripathi", image: "/window.svg" },
+          enrollmentCount: 789
+        }
+      ]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const formatPrice = (price: number) => {
+    return new Intl.NumberFormat('en-IN', {
+      style: 'currency',
+      currency: 'INR',
+      minimumFractionDigits: 0
+    }).format(price);
+  };
+
+  const timeAgo = (dateString: string) => {
+    const date = new Date(dateString);
+    const now = new Date();
+    const diffInHours = Math.floor((now.getTime() - date.getTime()) / (1000 * 60 * 60));
+    
+    if (diffInHours < 24) {
+      return `${diffInHours}h ago`;
+    } else {
+      const diffInDays = Math.floor(diffInHours / 24);
+      return `${diffInDays}d ago`;
+    }
+  };
+
+  return (
+    <section className="py-16 container mx-auto px-4">
+      <div className="text-center mb-12">
+        <div className="flex items-center justify-center gap-2 mb-4">
+          <BookOpen className="h-6 w-6 text-primary" />
+          <h2 className="text-3xl sm:text-4xl font-bold">Latest Courses</h2>
+        </div>
+        <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+          Discover our newest and most comprehensive UPSC preparation courses designed by expert faculty
+        </p>
+      </div>
+
+      {loading ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {[1, 2, 3, 4, 5, 6].map((i) => (
+            <Card key={i} className="overflow-hidden">
+              <div className="aspect-video">
+                <Skeleton className="w-full h-full" />
+              </div>
+              <CardContent className="p-6">
+                <div className="space-y-3">
+                  <Skeleton className="h-6 w-full" />
+                  <Skeleton className="h-4 w-3/4" />
+                  <div className="flex items-center justify-between">
+                    <Skeleton className="h-5 w-20" />
+                    <Skeleton className="h-8 w-24" />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {courses.map((course, index) => (
+            <Card key={course.id || course._id || index} className="group overflow-hidden hover:shadow-lg transition-all duration-300 hover:scale-105 border-0 shadow-md">
+              <div className="relative">
+                <div className="aspect-video bg-gradient-to-br from-primary/10 to-secondary/10 flex items-center justify-center overflow-hidden">
+                  {course.image ? (
+                    <img 
+                      src={course.image} 
+                      alt={course.title}
+                      className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                    />
+                  ) : (
+                    <div className="flex flex-col items-center justify-center text-center p-6">
+                      <BookOpen className="h-12 w-12 text-primary/60 mb-3" />
+                      <p className="text-sm text-muted-foreground font-medium">
+                        {course.category} Course
+                      </p>
+                    </div>
+                  )}
+                </div>
+                
+                {/* New Badge */}
+                {index < 3 && (
+                  <div className="absolute top-3 left-3">
+                    <Badge className="bg-green-500 hover:bg-green-600 text-white shadow-lg animate-pulse">
+                      🔥 New
+                    </Badge>
+                  </div>
+                )}
+
+                {/* Time Badge */}
+                <div className="absolute top-3 right-3">
+                  <Badge variant="secondary" className="bg-white/90 dark:bg-black/90 text-xs">
+                    <Clock className="h-3 w-3 mr-1" />
+                    {timeAgo(course.createdAt)}
+                  </Badge>
+                </div>
+
+                {/* Price Badge */}
+                <div className="absolute bottom-3 right-3">
+                  <Badge className="bg-primary text-primary-foreground font-bold shadow-lg">
+                    <IndianRupee className="h-3 w-3 mr-1" />
+                    {course.price ? formatPrice(course.price).replace('₹', '') : 'Free'}
+                  </Badge>
+                </div>
+              </div>
+
+              <CardContent className="p-6 space-y-4">
+                <div className="space-y-2">
+                  <h3 className="font-bold text-lg leading-tight line-clamp-2 group-hover:text-primary transition-colors">
+                    {course.title}
+                  </h3>
+                  <p className="text-sm text-muted-foreground line-clamp-2 leading-relaxed">
+                    {course.description}
+                  </p>
+                </div>
+
+                {/* Course Stats */}
+                <div className="grid grid-cols-2 gap-4 py-3 border-t border-b border-border/50">
+                  <div className="flex items-center gap-2 text-sm">
+                    <Calendar className="h-4 w-4 text-primary" />
+                    <span className="text-muted-foreground">{course.duration}</span>
+                  </div>
+                  <div className="flex items-center gap-2 text-sm">
+                    <Video className="h-4 w-4 text-primary" />
+                    <span className="text-muted-foreground">{course.totalClasses} Classes</span>
+                  </div>
+                  <div className="flex items-center gap-2 text-sm">
+                    <Award className="h-4 w-4 text-primary" />
+                    <span className="text-muted-foreground">{course.level}</span>
+                  </div>
+                  <div className="flex items-center gap-2 text-sm">
+                    <Users className="h-4 w-4 text-primary" />
+                    <span className="text-muted-foreground">{course.enrollmentCount || 0} enrolled</span>
+                  </div>
+                </div>
+
+                {/* Teacher Info */}
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Avatar className="h-8 w-8">
+                      <AvatarImage src={course.teacher?.image || course.teacher?.photo} alt={course.teacher?.name} />
+                      <AvatarFallback className="bg-primary/10 text-primary text-xs">
+                        {course.teacher?.name?.charAt(0) || 'T'}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div>
+                      <p className="text-sm font-medium">{course.teacher?.name || 'Expert Faculty'}</p>
+                      <p className="text-xs text-muted-foreground">{course.category} Specialist</p>
+                    </div>
+                  </div>
+                  
+                  <Badge variant="outline" className="text-xs">
+                    {course.category}
+                  </Badge>
+                </div>
+
+                {/* Action Buttons */}
+                <div className="flex gap-2 pt-2">
+                  <Button asChild className="flex-1 bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 transition-all">
+                    <Link href={`/courses/${course.id || course._id}`}>
+                      <Users className="h-4 w-4 mr-2" />
+                      Enroll Now
+                    </Link>
+                  </Button>
+                  <Button asChild variant="outline" size="icon" className="hover:bg-primary/5">
+                    <Link href={`/courses/${course.id || course._id}`}>
+                      <ChevronRight className="h-4 w-4" />
+                    </Link>
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+
+      {/* View All Courses Button */}
+      <div className="text-center mt-12">
+        <Button asChild size="lg" variant="outline" className="hover:bg-primary hover:text-primary-foreground transition-colors">
+          <Link href="/courses">
+            View All Courses
+            <ChevronRight className="ml-2 h-4 w-4" />
+          </Link>
+        </Button>
+      </div>
+    </section>
   );
 }
 
