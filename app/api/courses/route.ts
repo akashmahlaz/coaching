@@ -91,11 +91,11 @@ export async function GET(request: NextRequest) {
 
     // Apply sorting
     const sortOrder = order === "desc" ? -1 : 1;
-    pipeline.push({ $sort: { [sort]: sortOrder } });
+    pipeline.push({ $sort: { [sort]: sortOrder } } as any);
     
     // Apply limit if specified
     if (limit) {
-      pipeline.push({ $limit: parseInt(limit) });
+      pipeline.push({ $limit: parseInt(limit) } as any);
     }
     
     const courses = await db.collection("courses").aggregate(pipeline).toArray();

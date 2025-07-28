@@ -86,10 +86,38 @@ export default function CreateCourse() {
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
+      console.log('📸 Image file selected:', {
+        name: file.name,
+        size: file.size,
+        type: file.type,
+        sizeInMB: (file.size / 1024 / 1024).toFixed(2)
+      });
+      
+      // Check file size (10MB limit)
+      if (file.size > 10 * 1024 * 1024) {
+        console.warn('⚠️ File size exceeds 10MB limit');
+        alert('File size must be less than 10MB');
+        return;
+      }
+      
+      // Check file type
+      const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
+      if (!allowedTypes.includes(file.type)) {
+        console.warn('⚠️ Invalid file type:', file.type);
+        alert('Please select a valid image file (JPEG, PNG, GIF, or WebP)');
+        return;
+      }
+      
       setCourseForm(prev => ({ ...prev, image: file }));
+      
+      console.log('🔄 Generating image preview');
       const reader = new FileReader();
       reader.onload = (e) => {
+        console.log('✅ Image preview generated');
         setCourseForm(prev => ({ ...prev, imagePreview: e.target?.result as string }));
+      };
+      reader.onerror = (error) => {
+        console.error('❌ Error generating image preview:', error);
       };
       reader.readAsDataURL(file);
     }
@@ -227,8 +255,65 @@ export default function CreateCourse() {
     setLoading(true);
     
     try {
+      console.log('🚀 Starting course creation process');
+      
       // Convert syllabus table to structured text
       const syllabusText = convertSyllabusToText();
+      
+      let imageUrl = null;
+      
+      // Upload image to Cloudinary if provided
+      if (courseForm.image) {
+        console.log('📸 Image provided, starting upload process');
+        console.log('📊 Image details:', {
+          name: courseForm.image.name,
+          size: courseForm.image.size,
+          type: courseForm.image.type
+        });
+        
+        try {
+          // Get signed upload parameters
+          console.log('� Using server-side upload');
+          
+          // Create FormData for server-side upload
+          const formData = new FormData();
+          formData.append('file', courseForm.image);
+          formData.append('folder', 'courses');
+          
+          console.log('📤 Uploading image via server API');
+          
+          // Upload via our server API
+          const uploadResponse = await fetch('/api/upload', {
+            method: 'POST',
+            body: formData,
+          });
+          
+          console.log('📊 Upload response status:', uploadResponse.status);
+          
+          if (!uploadResponse.ok) {
+            const errorData = await uploadResponse.json();
+            console.error('❌ Server upload failed:', errorData);
+            throw new Error(errorData.error || 'Failed to upload image');
+          }
+          
+          const uploadResult = await uploadResponse.json();
+          imageUrl = uploadResult.imageUrl;
+          
+          console.log('✅ Image uploaded successfully:', {
+            imageUrl: uploadResult.imageUrl,
+            message: uploadResult.message
+          });
+          
+        } catch (imageError) {
+          console.error('❌ Image upload failed:', imageError);
+          const errorMessage = imageError instanceof Error ? imageError.message : 'Unknown error occurred';
+          alert(`Failed to upload image: ${errorMessage}`);
+          setLoading(false);
+          return;
+        }
+      } else {
+        console.log('ℹ️ No image provided, skipping upload');
+      }
       
       const courseData = {
         title: courseForm.title,
@@ -245,10 +330,11 @@ export default function CreateCourse() {
         materials: courseForm.materials,
         assessments: courseForm.assessments,
         tags: courseForm.tags,
-        status: status
+        status: status,
+        image: imageUrl
       };
 
-      console.log("Creating course with data:", courseData);
+      console.log("📋 Creating course with data:", courseData);
 
       const response = await fetch('/api/courses', {
         method: 'POST',
@@ -264,14 +350,14 @@ export default function CreateCourse() {
         throw new Error(responseData.error || 'Failed to create course');
       }
 
-      console.log("Course created successfully:", responseData);
+      console.log("✅ Course created successfully:", responseData);
       const message = status === 'published' 
         ? "Course published successfully! Students can now enroll." 
         : "Course saved as draft. You can publish it later.";
       alert(message);
       router.push(`/dashboard/teacher/${session?.user?.id}`);
     } catch (error) {
-      console.error("Error creating course:", error);
+      console.error("❌ Error creating course:", error);
       const errorMessage = error instanceof Error ? error.message : 'Unknown error';
       alert(`Failed to create course: ${errorMessage}`);
     } finally {
@@ -485,14 +571,14 @@ export default function CreateCourse() {
                               <p className="mb-2 text-sm text-center text-muted-foreground">
                                 <span className="font-semibold">Click to upload</span> course image
                               </p>
-                              <p className="text-xs text-muted-foreground">PNG, JPG or JPEG (MAX. 5MB)</p>
+                              <p className="text-xs text-muted-foreground">PNG, JPG, JPEG, GIF, or WebP (MAX. 10MB)</p>
                             </div>
                           )}
                           <input
                             id="image-upload"
                             type="file"
                             className="hidden"
-                            accept="image/*"
+                            accept="image/jpeg,image/jpg,image/png,image/gif,image/webp"
                             onChange={handleImageChange}
                           />
                         </label>
