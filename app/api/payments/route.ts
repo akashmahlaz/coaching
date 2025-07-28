@@ -4,6 +4,7 @@ import { getDatabase } from '@/lib/db'
 import { ObjectId } from 'mongodb'
 import Razorpay from 'razorpay'
 import crypto from 'crypto'
+import { sendEnrollmentConfirmation } from '@/lib/email'
 
 const razorpay = new Razorpay({
   key_id: process.env.RAZORPAY_KEY_ID!,
@@ -260,6 +261,31 @@ export async function PUT(request: NextRequest) {
         }
       }
     )
+
+    // Send enrollment confirmation email
+    try {
+      if (session.user.email) {
+        console.log('Attempting to send enrollment confirmation email...');
+        const emailResult = await sendEnrollmentConfirmation({
+          studentName: session.user.name || 'Student',
+          studentEmail: session.user.email,
+          courseTitle: course.title,
+          teacherName: course.teacherName || 'Instructor',
+          enrollmentDate: new Date(),
+          courseId: paymentIntent.courseId,
+          paymentId: razorpay_payment_id
+        });
+        
+        if (emailResult.success) {
+          console.log('✅ Enrollment confirmation email sent successfully!');
+        } else {
+          console.log('❌ Failed to send enrollment email:', emailResult.error);
+        }
+      }
+    } catch (emailError) {
+      // Log email error but don't fail the payment process
+      console.error('❌ Email sending error (payment still successful):', emailError);
+    }
     
     return NextResponse.json({
       message: 'Payment verified and enrollment completed successfully!',

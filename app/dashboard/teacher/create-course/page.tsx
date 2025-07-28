@@ -169,7 +169,7 @@ export default function CreateCourse() {
       const newColumn: SyllabusColumn = {
         id: newColumnName.toLowerCase().replace(/\s+/g, '_'),
         name: newColumnName.trim(),
-        width: "w-[150px]"
+        width: "w-[190px]"
       };
       
       setSyllabusColumns(prev => [...prev, newColumn]);
@@ -280,31 +280,31 @@ export default function CreateCourse() {
   };
 
   return (
-    <div className="container mx-auto px-4 py-8 max-w-6xl">
+    <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 lg:py-8 max-w-7xl">
       {/* Header */}
-      <div className="flex items-center gap-4 mb-8">
+      <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6 mb-6 sm:mb-8">
         <Link href={`/dashboard/teacher/${session?.user?.id}`}>
-          <Button variant="outline" size="sm">
+          <Button variant="outline" size="sm" className="w-fit hover:bg-accent">
             <ArrowLeft className="h-4 w-4 mr-2" />
             Back to Dashboard
           </Button>
         </Link>
         
-        <div className="flex-1">
-          <h1 className="text-3xl font-bold">Create Professional Course</h1>
-          <p className="text-muted-foreground">
+        <div className="flex-1 min-w-0">
+          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold leading-tight">Create Professional Course</h1>
+          <p className="text-sm sm:text-base text-muted-foreground mt-1">
             Design and launch your UPSC coaching course with comprehensive details
           </p>
         </div>
         
-        <div className="flex items-center gap-3">
-          <Avatar className="h-10 w-10">
+        <div className="flex items-center gap-3 p-3 bg-accent/30 dark:bg-accent/20 rounded-lg border border-accent">
+          <Avatar className="h-8 w-8 sm:h-10 sm:w-10">
             <AvatarImage src={session?.user?.image || ""} alt={session?.user?.name || ""} />
-            <AvatarFallback>
+            <AvatarFallback className="bg-primary/10 text-primary font-semibold text-xs sm:text-sm">
               {session?.user?.name?.charAt(0) || "T"}
             </AvatarFallback>
           </Avatar>
-          <div>
+          <div className="hidden sm:block">
             <p className="font-medium text-sm">{session?.user?.name}</p>
             <p className="text-xs text-muted-foreground">UPSC Coach</p>
           </div>
@@ -312,39 +312,40 @@ export default function CreateCourse() {
       </div>
 
       <form onSubmit={(e) => handleCreateCourse(e, 'published')}>
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
+        <div className="grid grid-cols-1 xl:grid-cols-4 gap-6 lg:gap-8">
           {/* Main Content */}
-          <div className="lg:col-span-3">
+          <div className="xl:col-span-3 order-2 xl:order-1">
             <Tabs value={currentTab} onValueChange={setCurrentTab} className="space-y-6">
-              <TabsList className="grid w-full grid-cols-3">
-                <TabsTrigger value="basic">Basic Info</TabsTrigger>
-                <TabsTrigger value="content">Syllabus</TabsTrigger>
-                <TabsTrigger value="advanced">Advanced</TabsTrigger>
+              <TabsList className="grid w-full grid-cols-3 bg-accent/20 dark:bg-accent/10">
+                <TabsTrigger value="basic" className="text-xs sm:text-sm">Basic Info</TabsTrigger>
+                <TabsTrigger value="content" className="text-xs sm:text-sm">Syllabus</TabsTrigger>
+                <TabsTrigger value="advanced" className="text-xs sm:text-sm">Advanced</TabsTrigger>
               </TabsList>
 
               {/* Basic Information Tab */}
               <TabsContent value="basic" className="space-y-6">
-                <Card>
+                <Card className="border-0 shadow-lg">
                   <CardHeader>
-                    <CardTitle>Course Basics</CardTitle>
-                    <CardDescription>
+                    <CardTitle className="text-xl sm:text-2xl">Course Basics</CardTitle>
+                    <CardDescription className="text-sm">
                       Essential information about your course
                     </CardDescription>
                   </CardHeader>
-                  <CardContent className="space-y-4">
+                  <CardContent className="space-y-4 sm:space-y-6">
                     <div>
-                      <Label htmlFor="title">Course Title *</Label>
+                      <Label htmlFor="title" className="text-sm font-medium">Course Title *</Label>
                       <Input
                         id="title"
                         value={courseForm.title}
                         onChange={(e) => setCourseForm(prev => ({ ...prev, title: e.target.value }))}
                         placeholder="e.g., Complete UPSC Civil Services Preparation 2025"
                         required
+                        className="mt-2 transition-all focus:ring-2 focus:ring-primary/20"
                       />
                     </div>
                     
                     <div>
-                      <Label htmlFor="description">Course Description *</Label>
+                      <Label htmlFor="description" className="text-sm font-medium">Course Description *</Label>
                       <Textarea
                         id="description"
                         value={courseForm.description}
@@ -352,52 +353,52 @@ export default function CreateCourse() {
                         placeholder="Provide a comprehensive description of your course..."
                         rows={4}
                         required
+                        className="mt-2 resize-none transition-all focus:ring-2 focus:ring-primary/20"
                       />
                     </div>
                     
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
                       <div>
-                        <Label htmlFor="category">Category *</Label>
+                        <Label htmlFor="category" className="text-sm font-medium">Category *</Label>
                         <Select
                           value={courseForm.category}
                           onValueChange={(value) => setCourseForm(prev => ({ ...prev, category: value }))}
                         >
-                          <SelectTrigger>
+                          <SelectTrigger className="mt-2">
                             <SelectValue placeholder="Select category" />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="upsc-cse">UPSC CSE</SelectItem>
-                            <SelectItem value="history">History</SelectItem>
-                            <SelectItem value="geography">Geography</SelectItem>
-                            <SelectItem value="polity">Polity</SelectItem>
-                            <SelectItem value="economics">Economics</SelectItem>
+                            <SelectItem value="foundation">Foundation</SelectItem>
+                            <SelectItem value="prelims">Prelims</SelectItem>
+                            <SelectItem value="mains">Mains</SelectItem>
+                            <SelectItem value="optional">Optional</SelectItem>
                             <SelectItem value="current-affairs">Current Affairs</SelectItem>
+                            <SelectItem value="test-series">Test Series</SelectItem>
                           </SelectContent>
                         </Select>
                       </div>
                       
                       <div>
-                        <Label htmlFor="level">Course Level *</Label>
+                        <Label htmlFor="level" className="text-sm font-medium">Course Level *</Label>
                         <Select
                           value={courseForm.level}
                           onValueChange={(value) => setCourseForm(prev => ({ ...prev, level: value }))}
                         >
-                          <SelectTrigger>
+                          <SelectTrigger className="mt-2">
                             <SelectValue placeholder="Select level" />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="beginner">Beginner</SelectItem>
-                            <SelectItem value="intermediate">Intermediate</SelectItem>
-                            <SelectItem value="advanced">Advanced</SelectItem>
                             <SelectItem value="upsc-cse">UPSC CSE</SelectItem>
+                            <SelectItem value="state-pcs">State PCS</SelectItem>
+                            <SelectItem value="other-exams">Other Exams</SelectItem>
                           </SelectContent>
                         </Select>
                       </div>
                     </div>
                     
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
                       <div>
-                        <Label htmlFor="price">Price (₹) *</Label>
+                        <Label htmlFor="price" className="text-sm font-medium">Price (₹) *</Label>
                         <Input
                           id="price"
                           type="number"
@@ -405,22 +406,24 @@ export default function CreateCourse() {
                           onChange={(e) => setCourseForm(prev => ({ ...prev, price: e.target.value }))}
                           placeholder="5999"
                           required
+                          className="mt-2 transition-all focus:ring-2 focus:ring-primary/20"
                         />
                       </div>
                       
                       <div>
-                        <Label htmlFor="duration">Duration *</Label>
+                        <Label htmlFor="duration" className="text-sm font-medium">Duration *</Label>
                         <Input
                           id="duration"
                           value={courseForm.duration}
                           onChange={(e) => setCourseForm(prev => ({ ...prev, duration: e.target.value }))}
                           placeholder="6 months"
                           required
+                          className="mt-2 transition-all focus:ring-2 focus:ring-primary/20"
                         />
                       </div>
                       
                       <div>
-                        <Label htmlFor="totalClasses">Total Classes *</Label>
+                        <Label htmlFor="totalClasses" className="text-sm font-medium">Total Classes *</Label>
                         <Input
                           id="totalClasses"
                           type="number"
@@ -428,17 +431,18 @@ export default function CreateCourse() {
                           onChange={(e) => setCourseForm(prev => ({ ...prev, totalClasses: e.target.value }))}
                           placeholder="50"
                           required
+                          className="mt-2 transition-all focus:ring-2 focus:ring-primary/20"
                         />
                       </div>
                     </div>
                     
                     <div>
-                      <Label htmlFor="deliveryMode">Delivery Mode *</Label>
+                      <Label htmlFor="deliveryMode" className="text-sm font-medium">Delivery Mode *</Label>
                       <Select
                         value={courseForm.deliveryMode}
                         onValueChange={(value) => setCourseForm(prev => ({ ...prev, deliveryMode: value }))}
                       >
-                        <SelectTrigger>
+                        <SelectTrigger className="mt-2">
                           <SelectValue placeholder="Select delivery mode" />
                         </SelectTrigger>
                         <SelectContent>
@@ -452,17 +456,17 @@ export default function CreateCourse() {
                   </CardContent>
                 </Card>
 
-                <Card>
+                <Card className="border-0 shadow-lg">
                   <CardHeader>
-                    <CardTitle>Course Image</CardTitle>
-                    <CardDescription>
+                    <CardTitle className="text-xl sm:text-2xl">Course Image</CardTitle>
+                    <CardDescription className="text-sm">
                       Upload an attractive course thumbnail
                     </CardDescription>
                   </CardHeader>
                   <CardContent>
                     <div className="space-y-4">
                       <div className="flex items-center justify-center w-full">
-                        <label htmlFor="image-upload" className="flex flex-col items-center justify-center w-full h-64 border-2 border-dashed rounded-lg cursor-pointer bg-muted/50 hover:bg-muted/70">
+                        <label htmlFor="image-upload" className="flex flex-col items-center justify-center w-full h-48 sm:h-64 border-2 border-dashed border-border rounded-lg cursor-pointer bg-accent/30 hover:bg-accent/50 dark:bg-accent/10 dark:hover:bg-accent/20 transition-colors">
                           {courseForm.imagePreview ? (
                             <div className="relative w-full h-full">
                               <Image
@@ -471,11 +475,14 @@ export default function CreateCourse() {
                                 fill
                                 className="object-cover rounded-lg"
                               />
+                              <div className="absolute inset-0 bg-black/40 opacity-0 hover:opacity-100 transition-opacity rounded-lg flex items-center justify-center">
+                                <p className="text-white text-sm font-medium">Click to change image</p>
+                              </div>
                             </div>
                           ) : (
                             <div className="flex flex-col items-center justify-center pt-5 pb-6">
-                              <Upload className="w-8 h-8 mb-4 text-muted-foreground" />
-                              <p className="mb-2 text-sm text-muted-foreground">
+                              <Upload className="w-6 h-6 sm:w-8 sm:h-8 mb-4 text-muted-foreground" />
+                              <p className="mb-2 text-sm text-center text-muted-foreground">
                                 <span className="font-semibold">Click to upload</span> course image
                               </p>
                               <p className="text-xs text-muted-foreground">PNG, JPG or JPEG (MAX. 5MB)</p>
@@ -497,42 +504,42 @@ export default function CreateCourse() {
 
               {/* Content Tab */}
               <TabsContent value="content" className="space-y-6">
-                <Card>
+                <Card className="border-0 shadow-lg">
                   <CardHeader>
-                    <CardTitle>Interactive Syllabus Table</CardTitle>
-                    <CardDescription>
+                    <CardTitle className="text-xl sm:text-2xl">Interactive Syllabus Table</CardTitle>
+                    <CardDescription className="text-sm">
                       Create a structured syllabus with modules and topics. Click on any cell to edit it directly.
                     </CardDescription>
                   </CardHeader>
-                  <CardContent className="space-y-4">
+                  <CardContent className="space-y-4 sm:space-y-6">
                     {/* Column Management */}
-                    <div className="bg-slate-600 p-4 rounded-lg space-y-3">
-                      <h4 className="font-medium text-blue-900">🔧 Customize Table Columns</h4>
-                      <p className="text-sm text-blue-700">Add or remove columns to customize your syllabus table</p>
+                    <div className="bg-primary/5 dark:bg-primary/10 p-4 sm:p-6 rounded-lg border border-primary/20 space-y-3">
+                      <h4 className="font-medium text-primary text-sm sm:text-base">🔧 Customize Table Columns</h4>
+                      <p className="text-xs sm:text-sm text-muted-foreground">Add or remove columns to customize your syllabus table</p>
                       <div className="flex flex-wrap gap-2 mb-3">
                         {syllabusColumns.map((col, index) => (
-                          <div key={col.id} className="flex items-center gap-1 bg-white px-3 py-1 rounded-full border">
-                            <span className="text-sm font-medium">{col.name}</span>
+                          <div key={col.id} className="flex items-center gap-1 bg-background px-2 sm:px-3 py-1 rounded-full border shadow-sm">
+                            <span className="text-xs sm:text-sm font-medium">{col.name}</span>
                             {syllabusColumns.length > 1 && (
                               <Button
                                 type="button"
                                 variant="ghost"
                                 size="sm"
                                 onClick={() => deleteColumn(col.id)}
-                                className="h-5 w-5 p-0 text-red-600 hover:text-red-700"
+                                className="h-4 w-4 sm:h-5 sm:w-5 p-0 text-destructive hover:text-destructive/80 hover:bg-destructive/10"
                               >
-                                <X className="h-3 w-3" />
+                                <X className="h-2 w-2 sm:h-3 sm:w-3" />
                               </Button>
                             )}
                           </div>
                         ))}
                       </div>
-                      <div className="flex gap-2">
+                      <div className="flex flex-col sm:flex-row gap-2">
                         <Input
                           placeholder="Add new column (e.g., Resources, Prerequisites)"
                           value={newColumnName}
                           onChange={(e) => setNewColumnName(e.target.value)}
-                          className="flex-1"
+                          className="flex-1 text-sm"
                           onKeyPress={(e) => {
                             if (e.key === 'Enter') {
                               e.preventDefault();
@@ -545,101 +552,105 @@ export default function CreateCourse() {
                           onClick={addColumn}
                           variant="outline"
                           size="sm"
+                          className="w-full sm:w-auto"
                         >
-                          <Plus className="h-4 w-4 mr-2" />
+                          <Plus className="h-3 w-3 sm:h-4 sm:w-4 mr-2" />
                           Add Column
                         </Button>
                       </div>
                     </div>
                     
-                    <div className="flex justify-between items-center">
-                      <h4 className="font-medium">Syllabus Structure</h4>
+                    <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
+                      <h4 className="font-medium text-base sm:text-lg">Syllabus Structure</h4>
                       <Button 
                         type="button" 
                         onClick={addSyllabusRow}
                         size="sm"
                         variant="outline"
+                        className="w-full sm:w-auto hover:bg-accent"
                       >
-                        <Plus className="h-4 w-4 mr-2" />
+                        <Plus className="h-3 w-3 sm:h-4 sm:w-4 mr-2" />
                         Add Row
                       </Button>
                     </div>
                     
-                    <div className="border rounded-lg overflow-x-auto">
-                      <Table>
-                        <TableHeader>
-                          <TableRow>
-                            {syllabusColumns.map((col) => (
-                              <TableHead key={col.id} className={col.width || ""}>
-                                {col.name}
-                              </TableHead>
-                            ))}
-                            <TableHead className="w-[80px]">Actions</TableHead>
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {syllabusTable.map((row) => (
-                            <TableRow key={row.id}>
+                    <div className="border border-border rounded-lg overflow-hidden">
+                      <div className="overflow-x-auto">
+                        <Table>
+                          <TableHeader>
+                            <TableRow className="bg-accent/30 dark:bg-accent/10">
                               {syllabusColumns.map((col) => (
-                                <TableCell key={`${row.id}-${col.id}`}>
-                                  {editingCell?.rowId === row.id && editingCell?.field === col.id ? (
-                                    <div className="flex items-center gap-2">
-                                      {col.id === 'description' ? (
-                                        <Textarea
-                                          value={editValue}
-                                          onChange={(e) => setEditValue(e.target.value)}
-                                          className="min-h-[60px] resize-none"
-                                          autoFocus
-                                        />
-                                      ) : (
-                                        <Input
-                                          value={editValue}
-                                          onChange={(e) => setEditValue(e.target.value)}
-                                          className="h-8"
-                                          autoFocus
-                                        />
-                                      )}
-                                      <div className="flex flex-col gap-1">
-                                        <Button size="sm" variant="ghost" onClick={saveEdit}>
-                                          <Save className="h-3 w-3" />
-                                        </Button>
-                                        <Button size="sm" variant="ghost" onClick={cancelEdit}>
-                                          <X className="h-3 w-3" />
-                                        </Button>
-                                      </div>
-                                    </div>
-                                  ) : (
-                                    <div 
-                                      className="cursor-pointer hover:bg-muted/50 p-1 rounded min-h-[32px] flex items-center"
-                                      onClick={() => startEditing(row.id, col.id)}
-                                    >
-                                      {row[col.id] || 'Click to edit'}
-                                    </div>
-                                  )}
-                                </TableCell>
+                                <TableHead key={col.id} className={`${col.width || ""} text-xs sm:text-sm font-semibold`}>
+                                  {col.name}
+                                </TableHead>
                               ))}
-                              
-                              <TableCell>
-                                <Button
-                                  type="button"
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => deleteSyllabusRow(row.id)}
-                                  className="text-red-600 hover:text-red-700"
-                                  disabled={syllabusTable.length === 1}
-                                >
-                                  <Trash2 className="h-4 w-4" />
-                                </Button>
-                              </TableCell>
+                              <TableHead className="w-[60px] sm:w-[80px] text-xs sm:text-sm">Actions</TableHead>
                             </TableRow>
-                          ))}
-                        </TableBody>
-                      </Table>
+                          </TableHeader>
+                          <TableBody>
+                            {syllabusTable.map((row) => (
+                              <TableRow key={row.id} className="hover:bg-accent/20 dark:hover:bg-accent/5 transition-colors">
+                                {syllabusColumns.map((col) => (
+                                  <TableCell key={`${row.id}-${col.id}`} className="p-2 sm:p-3">
+                                    {editingCell?.rowId === row.id && editingCell?.field === col.id ? (
+                                      <div className="flex items-center gap-1 sm:gap-2">
+                                        {col.id === 'description' ? (
+                                          <Textarea
+                                            value={editValue}
+                                            onChange={(e) => setEditValue(e.target.value)}
+                                            className="min-h-[60px] resize-none text-xs sm:text-sm"
+                                            autoFocus
+                                          />
+                                        ) : (
+                                          <Input
+                                            value={editValue}
+                                            onChange={(e) => setEditValue(e.target.value)}
+                                            className="h-7 sm:h-8 text-xs sm:text-sm"
+                                            autoFocus
+                                          />
+                                        )}
+                                        <div className="flex flex-col gap-1">
+                                          <Button size="sm" variant="ghost" onClick={saveEdit} className="h-6 w-6 p-0 hover:bg-green-100 dark:hover:bg-green-950">
+                                            <Save className="h-2 w-2 sm:h-3 sm:w-3 text-green-600" />
+                                          </Button>
+                                          <Button size="sm" variant="ghost" onClick={cancelEdit} className="h-6 w-6 p-0 hover:bg-red-100 dark:hover:bg-red-950">
+                                            <X className="h-2 w-2 sm:h-3 sm:w-3 text-red-600" />
+                                          </Button>
+                                        </div>
+                                      </div>
+                                    ) : (
+                                      <div 
+                                        className="cursor-pointer hover:bg-accent/30 dark:hover:bg-accent/10 p-1 sm:p-2 rounded min-h-[28px] sm:min-h-[32px] flex items-center text-xs sm:text-sm transition-colors"
+                                        onClick={() => startEditing(row.id, col.id)}
+                                      >
+                                        {row[col.id] || 'Click to edit'}
+                                      </div>
+                                    )}
+                                  </TableCell>
+                                ))}
+                                
+                                <TableCell className="p-2 sm:p-3">
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => deleteSyllabusRow(row.id)}
+                                    className="h-6 w-6 sm:h-8 sm:w-8 p-0 text-destructive hover:text-destructive/80 hover:bg-destructive/10"
+                                    disabled={syllabusTable.length === 1}
+                                  >
+                                    <Trash2 className="h-3 w-3 sm:h-4 sm:w-4" />
+                                  </Button>
+                                </TableCell>
+                              </TableRow>
+                            ))}
+                          </TableBody>
+                        </Table>
+                      </div>
                     </div>
                     
-                    <div className="text-sm text-muted-foreground bg-blue-50 p-3 rounded-lg">
-                      <p>💡 <strong>How to use:</strong></p>
-                      <ul className="list-disc list-inside mt-1 space-y-1">
+                    <div className="text-xs sm:text-sm text-muted-foreground bg-accent/20 dark:bg-accent/10 p-3 sm:p-4 rounded-lg border border-accent">
+                      <p className="font-medium mb-2">💡 <strong>How to use:</strong></p>
+                      <ul className="list-disc list-inside space-y-1">
                         <li><strong>Add custom columns:</strong> Type a column name and click "Add Column" to customize your syllabus table</li>
                         <li><strong>Remove columns:</strong> Click the × button next to any column name to remove it</li>
                         <li><strong>Edit cells:</strong> Click on any cell to edit it directly with save/cancel options</li>
@@ -651,30 +662,32 @@ export default function CreateCourse() {
                   </CardContent>
                 </Card>
                 
-                <Card>
+                <Card className="border-0 shadow-lg">
                   <CardHeader>
-                    <CardTitle>Additional Details</CardTitle>
+                    <CardTitle className="text-xl sm:text-2xl">Additional Details</CardTitle>
                   </CardHeader>
-                  <CardContent className="space-y-4">
+                  <CardContent className="space-y-4 sm:space-y-6">
                     <div>
-                      <Label htmlFor="prerequisites">Prerequisites</Label>
+                      <Label htmlFor="prerequisites" className="text-sm font-medium">Prerequisites</Label>
                       <Textarea
                         id="prerequisites"
                         value={courseForm.prerequisites}
                         onChange={(e) => setCourseForm(prev => ({ ...prev, prerequisites: e.target.value }))}
                         placeholder="What students should know before taking this course..."
                         rows={3}
+                        className="mt-2 resize-none text-sm transition-all focus:ring-2 focus:ring-primary/20"
                       />
                     </div>
                     
                     <div>
-                      <Label htmlFor="outcomes">Learning Outcomes</Label>
+                      <Label htmlFor="outcomes" className="text-sm font-medium">Learning Outcomes</Label>
                       <Textarea
                         id="outcomes"
                         value={courseForm.outcomes}
                         onChange={(e) => setCourseForm(prev => ({ ...prev, outcomes: e.target.value }))}
                         placeholder="What students will achieve after completing this course..."
                         rows={4}
+                        className="mt-2 resize-none text-sm transition-all focus:ring-2 focus:ring-primary/20"
                       />
                     </div>
                   </CardContent>
@@ -683,51 +696,54 @@ export default function CreateCourse() {
 
               {/* Advanced Tab */}
               <TabsContent value="advanced" className="space-y-6">
-                <Card>
+                <Card className="border-0 shadow-lg">
                   <CardHeader>
-                    <CardTitle>Advanced Settings</CardTitle>
+                    <CardTitle className="text-xl sm:text-2xl">Advanced Settings</CardTitle>
                   </CardHeader>
-                  <CardContent className="space-y-4">
+                  <CardContent className="space-y-4 sm:space-y-6">
                     <div>
-                      <Label htmlFor="materials">Course Materials</Label>
+                      <Label htmlFor="materials" className="text-sm font-medium">Course Materials</Label>
                       <Textarea
                         id="materials"
                         value={courseForm.materials}
                         onChange={(e) => setCourseForm(prev => ({ ...prev, materials: e.target.value }))}
                         placeholder="Books, PDFs, videos, and other resources included..."
                         rows={3}
+                        className="mt-2 resize-none text-sm transition-all focus:ring-2 focus:ring-primary/20"
                       />
                     </div>
                     
                     <div>
-                      <Label htmlFor="assessments">Assessments & Evaluation</Label>
+                      <Label htmlFor="assessments" className="text-sm font-medium">Assessments & Evaluation</Label>
                       <Textarea
                         id="assessments"
                         value={courseForm.assessments}
                         onChange={(e) => setCourseForm(prev => ({ ...prev, assessments: e.target.value }))}
                         placeholder="How students will be assessed (tests, assignments, projects)..."
                         rows={4}
+                        className="mt-2 resize-none text-sm transition-all focus:ring-2 focus:ring-primary/20"
                       />
                     </div>
                     
                     <div>
-                      <Label>Course Tags</Label>
-                      <div className="flex flex-wrap gap-2 mb-2">
+                      <Label className="text-sm font-medium">Course Tags</Label>
+                      <div className="flex flex-wrap gap-2 mb-3 mt-2">
                         {courseForm.tags.map((tag) => (
                           <Badge 
                             key={tag} 
                             variant="secondary" 
-                            className="cursor-pointer"
+                            className="cursor-pointer hover:bg-destructive/10 hover:text-destructive transition-colors text-xs"
                             onClick={() => handleTagRemove(tag)}
                           >
                             {tag} ×
                           </Badge>
                         ))}
                       </div>
-                      <div className="flex gap-2">
+                      <div className="flex flex-col sm:flex-row gap-2">
                         <Input
                           id="tag-input"
                           placeholder="Add tags (e.g., History, Geography)"
+                          className="flex-1 text-sm"
                           onKeyPress={(e) => {
                             if (e.key === 'Enter') {
                               e.preventDefault();
@@ -739,6 +755,7 @@ export default function CreateCourse() {
                         <Button
                           type="button"
                           variant="outline"
+                          className="w-full sm:w-auto"
                           onClick={() => {
                             const input = document.getElementById('tag-input') as HTMLInputElement;
                             if (input.value) {
@@ -758,15 +775,15 @@ export default function CreateCourse() {
           </div>
 
           {/* Sidebar */}
-          <div className="lg:col-span-1">
-            <div className="sticky top-8 space-y-6">
+          <div className="xl:col-span-1 order-1 xl:order-2">
+            <div className="sticky top-4 sm:top-6 lg:top-8 space-y-4 lg:space-y-6">
               {/* Course Preview */}
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-lg">Course Preview</CardTitle>
+              <Card className="border-0 shadow-lg">
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-lg sm:text-xl">Course Preview</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="aspect-video bg-muted rounded-lg overflow-hidden">
+                  <div className="aspect-video bg-accent/30 dark:bg-accent/10 rounded-lg overflow-hidden border border-accent">
                     {courseForm.imagePreview ? (
                       <Image
                         src={courseForm.imagePreview}
@@ -777,72 +794,84 @@ export default function CreateCourse() {
                       />
                     ) : (
                       <div className="flex items-center justify-center h-full">
-                        <BookOpen className="h-12 w-12 text-muted-foreground" />
+                        <BookOpen className="h-8 w-8 sm:h-12 sm:w-12 text-muted-foreground" />
                       </div>
                     )}
                   </div>
                   
-                  <div>
-                    <h3 className="font-semibold line-clamp-2">
+                  <div className="space-y-2">
+                    <h3 className="font-semibold line-clamp-2 text-sm sm:text-base">
                       {courseForm.title || "Course Title"}
                     </h3>
-                    <p className="text-sm text-muted-foreground line-clamp-3 mt-1">
+                    <p className="text-xs sm:text-sm text-muted-foreground line-clamp-3">
                       {courseForm.description || "Course description will appear here..."}
                     </p>
                   </div>
                   
-                  <div className="space-y-2 text-sm">
-                    <div className="flex items-center justify-between">
+                  <div className="space-y-2 text-xs sm:text-sm">
+                    <div className="flex items-center justify-between py-1 border-b border-border/50">
                       <span className="text-muted-foreground">Price</span>
-                      <span className="font-semibold text-green-600">
+                      <span className="font-semibold text-primary">
                         ₹{courseForm.price || "0"}
                       </span>
                     </div>
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between py-1 border-b border-border/50">
                       <span className="text-muted-foreground">Duration</span>
-                      <span>{courseForm.duration || "Not set"}</span>
+                      <span className="font-medium">{courseForm.duration || "Not set"}</span>
                     </div>
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between py-1 border-b border-border/50">
                       <span className="text-muted-foreground">Classes</span>
-                      <span>{courseForm.totalClasses || "0"}</span>
+                      <span className="font-medium">{courseForm.totalClasses || "0"}</span>
                     </div>
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between py-1">
                       <span className="text-muted-foreground">Modules</span>
-                      <span>{syllabusTable.length}</span>
+                      <span className="font-medium">{syllabusTable.length}</span>
                     </div>
                   </div>
                 </CardContent>
               </Card>
 
               {/* Action Buttons */}
-              <Card>
-                <CardContent className="p-4 space-y-3">
+              <Card className="border-0 shadow-lg">
+                <CardContent className="p-4 sm:p-6 space-y-3">
                   {/* Primary Publish Button */}
                   <Button 
                     type="submit" 
-                    className="w-full bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800" 
+                    className="w-full bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 transition-all hover:scale-[1.02] text-sm sm:text-base" 
                     disabled={loading}
+                    size="lg"
                   >
-                    {loading ? "Publishing..." : "🚀 Publish Course"}
+                    {loading ? (
+                      <div className="flex items-center">
+                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                        Publishing...
+                      </div>
+                    ) : "🚀 Publish Course"}
                   </Button>
                   
                   {/* Save as Draft Button */}
                   <Button 
                     type="button"
                     variant="outline" 
-                    className="w-full" 
+                    className="w-full hover:bg-accent transition-all hover:scale-[1.02] text-sm sm:text-base" 
                     disabled={loading}
                     onClick={(e) => handleCreateCourse(e, 'draft')}
+                    size="lg"
                   >
-                    {loading ? "Saving..." : "📝 Save as Draft"}
+                    {loading ? (
+                      <div className="flex items-center">
+                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-current mr-2"></div>
+                        Saving...
+                      </div>
+                    ) : "📝 Save as Draft"}
                   </Button>
                   
-                  <div className="flex items-start gap-2 p-3 bg-blue-50 rounded-lg">
-                    <Info className="h-4 w-4 text-blue-600 mt-0.5" />
-                    <div className="text-xs text-blue-800">
-                      <p className="font-medium">💡 Pro Tip:</p>
-                      <p><strong>Publish:</strong> Makes your course live for students to enroll</p>
-                      <p><strong>Save as Draft:</strong> Saves your work, you can finish and publish later</p>
+                  <div className="flex items-start gap-2 p-3 sm:p-4 bg-primary/5 dark:bg-primary/10 rounded-lg border border-primary/20">
+                    <Info className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
+                    <div className="text-xs sm:text-sm">
+                      <p className="font-medium text-primary mb-1">💡 Pro Tip:</p>
+                      <p className="text-muted-foreground leading-relaxed"><strong>Publish:</strong> Makes your course live for students to enroll</p>
+                      <p className="text-muted-foreground leading-relaxed"><strong>Save as Draft:</strong> Saves your work, you can finish and publish later</p>
                     </div>
                   </div>
                 </CardContent>

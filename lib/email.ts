@@ -1,7 +1,7 @@
 import nodemailer from 'nodemailer';
 
 // Email configuration
-const transporter = nodemailer.createTransporter({
+const transporter = nodemailer.createTransport({
   service: 'gmail', // You can change this to your preferred email service
   auth: {
     user: process.env.EMAIL_USER, // Your email
@@ -10,7 +10,7 @@ const transporter = nodemailer.createTransporter({
 });
 
 // Alternative configuration for custom SMTP
-// const transporter = nodemailer.createTransporter({
+// const transporter = nodemailer.createTransport({
 //   host: process.env.SMTP_HOST,
 //   port: parseInt(process.env.SMTP_PORT || '587'),
 //   secure: process.env.SMTP_PORT === '465',
@@ -40,6 +40,18 @@ export async function sendEnrollmentConfirmation(data: EnrollmentEmailData) {
     courseId,
     paymentId
   } = data;
+
+  // Check if required environment variables are set
+  if (!process.env.EMAIL_USER || !process.env.EMAIL_PASSWORD) {
+    console.error('Email configuration missing: EMAIL_USER or EMAIL_PASSWORD not set');
+    return { success: false, error: 'Email configuration missing' };
+  }
+
+  console.log('Attempting to send enrollment email to:', studentEmail);
+  console.log('Email configuration check:');
+  console.log('- EMAIL_USER:', process.env.EMAIL_USER ? 'Set' : 'Missing');
+  console.log('- EMAIL_PASSWORD:', process.env.EMAIL_PASSWORD ? 'Set' : 'Missing');
+  console.log('- NEXT_PUBLIC_APP_URL:', process.env.NEXT_PUBLIC_APP_URL || 'Not set, using localhost:3000');
 
   const emailHTML = `
     <!DOCTYPE html>
@@ -258,7 +270,7 @@ export async function sendEnrollmentConfirmation(data: EnrollmentEmailData) {
           <div class="support-info">
             <strong>Need Help?</strong><br>
             Our support team is available 24/7 to assist you.<br>
-            📧 Email: support@prudenceias.com | 📞 Phone: +91 98765 43210
+            📧 Email: prudenceias@gmail.com | 📞 Phone: +91 81782 28610
           </div>
 
           <p>We wish you all the best in your UPSC preparation. Remember, success comes to those who are persistent and dedicated!</p>
@@ -273,10 +285,10 @@ export async function sendEnrollmentConfirmation(data: EnrollmentEmailData) {
           <p>Your Gateway to UPSC Success</p>
           
           <div class="social-links">
-            <a href="#">Facebook</a> |
-            <a href="#">Twitter</a> |
-            <a href="#">LinkedIn</a> |
-            <a href="#">YouTube</a>
+            <a href="https://www.facebook.com/PRUDENCEIAS/">Facebook</a> |
+            <a href="https://www.instagram.com/prudenceias.in/">Instagram</a> |
+            <a href="https://www.linkedin.com/in/prudenceias">LinkedIn</a> |
+            <a href="https://www.youtube.com/prudenceias">YouTube</a>
           </div>
           
           <p style="font-size: 12px; margin-top: 20px;">
@@ -330,12 +342,25 @@ export async function sendEnrollmentConfirmation(data: EnrollmentEmailData) {
   };
 
   try {
+    console.log('Sending email with options:', {
+      from: process.env.EMAIL_USER,
+      to: studentEmail,
+      subject: `🎉 Welcome to ${courseTitle} - Course Enrollment Confirmed`
+    });
+    
     const info = await transporter.sendMail(mailOptions);
-    console.log('Enrollment email sent successfully:', info.messageId);
+    console.log('Enrollment email sent successfully!');
+    console.log('Message ID:', info.messageId);
+    console.log('Response:', info.response);
     return { success: true, messageId: info.messageId };
   } catch (error) {
-    console.error('Error sending enrollment email:', error);
-    return { success: false, error: error.message };
+    console.error('Detailed email error:', error);
+    if (error instanceof Error) {
+      console.error('Error name:', error.name);
+      console.error('Error message:', error.message);
+      console.error('Error stack:', error.stack);
+    }
+    return { success: false, error: error instanceof Error ? error.message : 'Unknown error occurred' };
   }
 }
 
@@ -448,6 +473,6 @@ export async function sendWelcomeEmail(name: string, email: string) {
     return { success: true, messageId: info.messageId };
   } catch (error) {
     console.error('Error sending welcome email:', error);
-    return { success: false, error: error.message };
+    return { success: false, error: error instanceof Error ? error.message : 'Unknown error occurred' };
   }
 }

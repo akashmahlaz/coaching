@@ -19,21 +19,21 @@ export default function Footer() {
               Your journey to excellence starts here.
             </p>
             <div className="flex space-x-4">
-              <Button variant="ghost" size="sm">
+              <Link href="https://www.facebook.com/PRUDENCEIAS/"  >
                 <Facebook className="h-4 w-4" />
-              </Button>
-              <Button variant="ghost" size="sm">
+              </Link>
+              <Link href="https://www.x.com/prudenceias/"   >
                 <Twitter className="h-4 w-4" />
-              </Button>
-              <Button variant="ghost" size="sm">
+              </Link>
+              <Link href="https://www.instagram.com/prudenceias.in/" >
                 <Instagram className="h-4 w-4" />
-              </Button>
-              <Button variant="ghost" size="sm">
+              </Link>
+              <Link href="https://www.linkedin.com/in/prudenceias">
                 <Linkedin className="h-4 w-4" />
-              </Button>
-              <Button variant="ghost" size="sm">
+              </Link>
+              <Link href="https://www.youtube.com/prudenceias" >
                 <Youtube className="h-4 w-4" />
-              </Button>
+              </Link>
             </div>
           </div>
 

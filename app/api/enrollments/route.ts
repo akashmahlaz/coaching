@@ -150,15 +150,17 @@ export async function POST(request: NextRequest) {
 
     // Send enrollment confirmation email
     try {
-      await sendEnrollmentConfirmation({
-        studentName: session.user.name || 'Student',
-        studentEmail: session.user.email,
-        courseTitle: course.title,
-        teacherName: course.teacherName || 'Instructor',
-        enrollmentDate: new Date(),
-        courseId: courseId,
-        paymentId: paymentId
-      });
+      if (session.user.email) {
+        await sendEnrollmentConfirmation({
+          studentName: session.user.name || 'Student',
+          studentEmail: session.user.email,
+          courseTitle: course.title,
+          teacherName: course.teacherName || 'Instructor',
+          enrollmentDate: new Date(),
+          courseId: courseId,
+          paymentId: paymentId
+        });
+      }
       console.log('Enrollment confirmation email sent successfully');
     } catch (emailError) {
       // Log email error but don't fail the enrollment

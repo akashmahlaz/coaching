@@ -465,12 +465,6 @@ export default function StudentDashboard() {
                         />
                       </div>
                     </div>
-                    
-                    <Button size="sm" className="shrink-0 text-xs sm:text-sm px-2 sm:px-4">
-                      <Play className="h-3 w-3 sm:h-4 sm:w-4 mr-1" />
-                      <span className="hidden sm:inline">Continue</span>
-                      <span className="sm:hidden">Play</span>
-                    </Button>
                   </div>
                 ))}
                 <div className="p-3 sm:p-4 text-center">
@@ -589,10 +583,6 @@ export default function StudentDashboard() {
                   </div>
                   
                   <div className="flex gap-2">
-                    <Button className="flex-1 text-xs sm:text-sm">
-                      <Play className="h-3 w-3 sm:h-4 sm:w-4 mr-1" />
-                      Continue
-                    </Button>
                     <Button variant="outline" size="sm" className="px-2 sm:px-3">
                       <FileText className="h-3 w-3 sm:h-4 sm:w-4" />
                     </Button>
