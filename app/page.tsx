@@ -10,11 +10,12 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { AnimatedCounter } from "@/components/ui/animated-counter";
-import { FloatingActionButton } from "@/components/ui/floating-action-button";
+import { FloatingActionButtonClient } from "@/components/ui/floating-action-button-client";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
 import { Progress } from "@/components/ui/progress";
 import { Separator } from "@/components/ui/separator";
 import { useState, useEffect } from "react";
+import { useSession } from "next-auth/react";
 
 export default function HomePage() {
   return (
@@ -31,6 +32,7 @@ function HeroSection() {
   const [isLoading, setIsLoading] = useState(true);
   const [registrationProgress] = useState(33);
   const [latestCourse, setLatestCourse] = useState<any>(null);
+  const { data: session } = useSession();
 
   useEffect(() => {
     const timer = setTimeout(() => setIsLoading(false), 2000);
@@ -311,7 +313,10 @@ function HeroSection() {
                 </div>
               </div>
 
-              <FloatingActionButton />
+              <FloatingActionButtonClient 
+                session={session} 
+                latestCourseId={latestCourse?.id || latestCourse?._id} 
+              />
             </div>
           </div>
         </div>
