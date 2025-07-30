@@ -329,11 +329,56 @@ export default function EditCourse() {
     return result;
   };
 
+  // Handle image upload
+  const handleImageUpload = async (file: File): Promise<string> => {
+    console.log('📊 Image details:', {
+      name: file.name,
+      size: file.size,
+      type: file.type,
+      sizeInMB: (file.size / 1024 / 1024).toFixed(2)
+    });
+
+    if (file.size > 10 * 1024 * 1024) { // 10MB limit
+      throw new Error('Image size must be less than 10MB');
+    }
+
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('folder', 'courses');
+
+    console.log('📤 Uploading image via server API');
+    const response = await fetch('/api/upload', {
+      method: 'POST',
+      body: formData,
+    });
+
+    console.log('📊 Upload response status:', response.status);
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
+      console.log('❌ Server upload failed:', errorData);
+      throw new Error(errorData.error || 'Failed to upload image');
+    }
+
+    const data = await response.json();
+    console.log('✅ Upload successful:', data);
+    return data.imageUrl;
+  };
+
   const handleUpdateCourse = async (e: React.FormEvent, status: 'draft' | 'published' = courseForm.status) => {
     e.preventDefault();
     setLoading(true);
     
     try {
+      // Handle image upload if there's a new image
+      let imageUrl = course?.image; // Keep existing image by default
+      
+      if (courseForm.image) {
+        console.log('🖼️ New image detected, uploading...');
+        imageUrl = await handleImageUpload(courseForm.image);
+        console.log('✅ Image uploaded successfully:', imageUrl);
+      }
+      
       // Convert syllabus table to structured text
       const syllabusText = convertSyllabusToText();
       
@@ -341,6 +386,7 @@ export default function EditCourse() {
         title: courseForm.title,
         description: courseForm.description,
         category: courseForm.category,
+        image: imageUrl, // Include the image URL
         price: parseFloat(courseForm.price) || 0,
         duration: courseForm.duration,
         level: courseForm.level,
@@ -490,6 +536,72 @@ export default function EditCourse() {
                         rows={4}
                         required
                       />
+                    </div>
+
+                    {/* Course Image Upload */}
+                    <div>
+                      <Label htmlFor="courseImage">Course Image</Label>
+                      <div className="mt-2">
+                        {(courseForm.imagePreview || course?.image) && (
+                          <div className="mb-4">
+                            <div className="relative w-full h-48 bg-gray-100 rounded-lg overflow-hidden">
+                              <Image
+                                src={courseForm.imagePreview || course?.image || ''}
+                                alt="Course preview"
+                                fill
+                                className="object-cover"
+                              />
+                              <Button
+                                type="button"
+                                variant="destructive"
+                                size="sm"
+                                className="absolute top-2 right-2"
+                                onClick={() => {
+                                  setCourseForm(prev => ({ 
+                                    ...prev, 
+                                    image: null, 
+                                    imagePreview: null 
+                                  }));
+                                }}
+                              >
+                                <X className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          </div>
+                        )}
+                        
+                        <input
+                          id="courseImage"
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) {
+                              // Validate file size (10MB limit)
+                              if (file.size > 10 * 1024 * 1024) {
+                                alert('File size must be less than 10MB');
+                                return;
+                              }
+
+                              setCourseForm(prev => ({ ...prev, image: file }));
+                              
+                              // Create preview URL
+                              const reader = new FileReader();
+                              reader.onload = (e) => {
+                                setCourseForm(prev => ({ 
+                                  ...prev, 
+                                  imagePreview: e.target?.result as string 
+                                }));
+                              };
+                              reader.readAsDataURL(file);
+                            }
+                          }}
+                          className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+                        />
+                        <p className="mt-2 text-sm text-muted-foreground">
+                          Upload a course image (JPG, PNG, or GIF up to 10MB). Recommended size: 800x600px
+                        </p>
+                      </div>
                     </div>
                     
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

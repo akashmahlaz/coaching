@@ -146,6 +146,7 @@ class ZoomAPI {
   private clientSecret: string
   private secretToken: string
   private baseUrl = 'https://api.zoom.us/v2'
+  private requestTimeout: number
   
   constructor() {
     this.accountId = process.env.ZOOM_ACCOUNT_ID!
@@ -153,9 +154,24 @@ class ZoomAPI {
     this.clientSecret = process.env.ZOOM_CLIENT_SECRET!
     this.secretToken = process.env.ZOOM_SECRET_TOKEN!
     
+    // Configurable timeout (default 30s, can be overridden via env)
+    this.requestTimeout = parseInt(process.env.ZOOM_REQUEST_TIMEOUT || '30000')
+    
     if (!this.accountId || !this.clientId || !this.clientSecret) {
-      throw new Error('Missing required Zoom API credentials')
+      console.error('Missing Zoom API credentials:', {
+        hasAccountId: !!this.accountId,
+        hasClientId: !!this.clientId,
+        hasClientSecret: !!this.clientSecret,
+      });
+      throw new Error('Missing required Zoom API credentials. Please check your environment variables.')
     }
+    
+    console.log('Zoom API initialized with credentials:', {
+      accountId: this.accountId.substring(0, 8) + '...',
+      clientId: this.clientId.substring(0, 8) + '...',
+      hasClientSecret: !!this.clientSecret,
+      requestTimeout: this.requestTimeout + 'ms'
+    });
   }
 
   /**
@@ -165,25 +181,55 @@ class ZoomAPI {
     const tokenUrl = 'https://zoom.us/oauth/token'
     const credentials = Buffer.from(`${this.clientId}:${this.clientSecret}`).toString('base64')
     
-    const response = await fetch(tokenUrl, {
-      method: 'POST',
-      headers: {
-        'Authorization': `Basic ${credentials}`,
-        'Content-Type': 'application/x-www-form-urlencoded',
-      },
-      body: new URLSearchParams({
-        grant_type: 'account_credentials',
-        account_id: this.accountId,
-      }),
-    })
+    // Retry logic for network issues
+    const maxRetries = 3;
+    let lastError: Error | null = null;
     
-    if (!response.ok) {
-      const error = await response.text()
-      throw new Error(`Failed to get access token: ${error}`)
+    for (let attempt = 1; attempt <= maxRetries; attempt++) {
+      try {
+        console.log(`Zoom token request attempt ${attempt}/${maxRetries}`);
+        
+        const response = await fetch(tokenUrl, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Basic ${credentials}`,
+            'Content-Type': 'application/x-www-form-urlencoded',
+          },
+          body: new URLSearchParams({
+            grant_type: 'account_credentials',
+            account_id: this.accountId,
+          }),
+          // Increased timeout for high-latency networks
+          signal: AbortSignal.timeout(this.requestTimeout), // Configurable timeout
+        })
+        
+        if (!response.ok) {
+          const error = await response.text()
+          throw new Error(`Failed to get access token: ${response.status} ${error}`)
+        }
+        
+        const data = await response.json()
+        console.log('Successfully obtained Zoom access token');
+        return data.access_token
+      } catch (error: any) {
+        console.error(`Zoom token request attempt ${attempt} failed:`, error.message);
+        lastError = error;
+        
+        // Don't retry on authentication errors
+        if (error.message.includes('401') || error.message.includes('403')) {
+          throw error;
+        }
+        
+        // Wait before retrying (exponential backoff)
+        if (attempt < maxRetries) {
+          const delay = Math.pow(2, attempt) * 1000; // 2s, 4s, 8s
+          console.log(`Waiting ${delay}ms before retry...`);
+          await new Promise(resolve => setTimeout(resolve, delay));
+        }
+      }
     }
     
-    const data = await response.json()
-    return data.access_token
+    throw new Error(`Failed to get Zoom access token after ${maxRetries} attempts. Last error: ${lastError?.message || 'Unknown error'}`);
   }
 
   /**
@@ -192,21 +238,58 @@ class ZoomAPI {
   private async apiRequest<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
     const token = await this.getAccessToken()
     
-    const response = await fetch(`${this.baseUrl}${endpoint}`, {
-      ...options,
-      headers: {
-        'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json',
-        ...options.headers,
-      },
-    })
+    // Retry logic for network issues
+    const maxRetries = 3;
+    let lastError: Error | null = null;
     
-    if (!response.ok) {
-      const error = await response.text()
-      throw new Error(`Zoom API error: ${response.status} ${error}`)
+    for (let attempt = 1; attempt <= maxRetries; attempt++) {
+      try {
+        console.log(`Zoom API request attempt ${attempt}/${maxRetries} for ${endpoint}`);
+        
+        const response = await fetch(`${this.baseUrl}${endpoint}`, {
+          ...options,
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json',
+            ...options.headers,
+          },
+          // Add timeout
+          signal: AbortSignal.timeout(this.requestTimeout), // Configurable timeout for API calls
+        })
+        
+        if (!response.ok) {
+          const error = await response.text()
+          const errorMsg = `Zoom API error: ${response.status} ${error}`;
+          
+          // Don't retry on client errors (4xx), only server errors (5xx) and network issues
+          if (response.status >= 400 && response.status < 500) {
+            throw new Error(errorMsg);
+          }
+          
+          throw new Error(errorMsg);
+        }
+        
+        console.log(`Zoom API request successful for ${endpoint}`);
+        return response.json()
+      } catch (error: any) {
+        console.error(`Zoom API request attempt ${attempt} failed for ${endpoint}:`, error.message);
+        lastError = error;
+        
+        // Don't retry on authentication errors or client errors
+        if (error.message.includes('401') || error.message.includes('403') || error.message.includes('400')) {
+          throw error;
+        }
+        
+        // Wait before retrying (exponential backoff)
+        if (attempt < maxRetries) {
+          const delay = Math.pow(2, attempt) * 1000; // 2s, 4s, 8s
+          console.log(`Waiting ${delay}ms before retry...`);
+          await new Promise(resolve => setTimeout(resolve, delay));
+        }
+      }
     }
     
-    return response.json()
+    throw new Error(`Failed Zoom API request to ${endpoint} after ${maxRetries} attempts. Last error: ${lastError?.message || 'Unknown error'}`);
   }
 
   /**

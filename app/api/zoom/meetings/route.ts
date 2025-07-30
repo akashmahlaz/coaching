@@ -64,7 +64,9 @@ export async function GET(request: NextRequest) {
 
     // Get all meetings from Zoom API (original functionality)
     try {
+      console.log(`Attempting to fetch ${type} meetings from Zoom API...`);
       const meetings = await zoomAPI.listMeetings('me', type)
+      console.log(`Successfully fetched meetings from Zoom API:`, meetings?.meetings?.length || 0, 'meetings');
       
       // Process and enrich the meetings data
       if (meetings && meetings.meetings) {
@@ -104,11 +106,28 @@ export async function GET(request: NextRequest) {
       
       return NextResponse.json(meetings || { meetings: [] })
     } catch (zoomError: any) {
-      console.error('Zoom API error:', zoomError);
+      console.error('Zoom API error details:', {
+        message: zoomError.message,
+        cause: zoomError.cause,
+        name: zoomError.name,
+        stack: zoomError.stack?.split('\n')[0] // Just the first line
+      });
+      
+      // Check if it's a network connectivity issue
+      const isNetworkError = zoomError.message?.includes('ECONNRESET') || 
+                            zoomError.message?.includes('fetch failed') ||
+                            zoomError.message?.includes('network') ||
+                            zoomError.cause?.code === 'ECONNRESET';
+      
+      const errorMessage = isNetworkError 
+        ? 'Network connectivity issue with Zoom servers. Please try again later.'
+        : `Zoom API error: ${zoomError.message}`;
+      
       // Return empty meetings array if Zoom API fails
       return NextResponse.json({ 
         meetings: [],
-        error: 'Failed to fetch meetings from Zoom',
+        error: errorMessage,
+        isNetworkError,
         page_count: 0,
         page_number: 1,
         page_size: 30,
