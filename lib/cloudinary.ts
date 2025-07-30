@@ -1,5 +1,18 @@
 import { v2 as cloudinary } from 'cloudinary';
 
+// Check for required environment variables
+const requiredEnvVars = {
+  CLOUDINARY_CLOUD_NAME: process.env.CLOUDINARY_CLOUD_NAME,
+  CLOUDINARY_API_KEY: process.env.CLOUDINARY_API_KEY,
+  CLOUDINARY_API_SECRET: process.env.CLOUDINARY_API_SECRET,
+};
+
+// Log environment variable status
+console.log('🌤️ Cloudinary environment variables check:');
+Object.entries(requiredEnvVars).forEach(([key, value]) => {
+  console.log(`  ${key}: ${value ? '✅ Set' : '❌ Missing'}`);
+});
+
 // Configure Cloudinary
 cloudinary.config({
   cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
@@ -49,6 +62,11 @@ export async function uploadImage(file: File | string, folder: string = 'courses
   try {
     console.log('📤 Starting image upload to folder:', folder);
     
+    // Check if Cloudinary is properly configured
+    if (!process.env.CLOUDINARY_CLOUD_NAME || !process.env.CLOUDINARY_API_KEY || !process.env.CLOUDINARY_API_SECRET) {
+      throw new Error('Cloudinary configuration is incomplete. Please check environment variables.');
+    }
+    
     let uploadResult;
     
     if (typeof file === 'string') {
@@ -87,7 +105,23 @@ export async function uploadImage(file: File | string, folder: string = 'courses
     return uploadResult.secure_url;
   } catch (error) {
     console.error('❌ Error uploading image to Cloudinary:', error);
-    throw new Error('Failed to upload image');
+    
+    // Provide more specific error information
+    if (error && typeof error === 'object' && 'http_code' in error) {
+      const cloudinaryError = error as any;
+      console.error('🌤️ Cloudinary API Error:', {
+        http_code: cloudinaryError.http_code,
+        message: cloudinaryError.message,
+        error: cloudinaryError.error?.type || cloudinaryError.error
+      });
+      throw new Error(`Cloudinary Error (${cloudinaryError.http_code}): ${cloudinaryError.message || 'Upload failed'}`);
+    }
+    
+    if (error instanceof Error) {
+      throw new Error(`Upload failed: ${error.message}`);
+    }
+    
+    throw new Error('Failed to upload image to Cloudinary');
   }
 }
 
@@ -103,21 +137,22 @@ export async function deleteImage(publicId: string): Promise<void> {
   }
 }
 
-// Helper function to convert File to base64
-function fileToBase64(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    console.log('🔄 Converting file to base64, size:', file.size, 'bytes');
-    const reader = new FileReader();
-    reader.readAsDataURL(file);
-    reader.onload = () => {
-      console.log('✅ File converted to base64 successfully');
-      resolve(reader.result as string);
-    };
-    reader.onerror = error => {
-      console.error('❌ Error converting file to base64:', error);
-      reject(error);
-    };
-  });
+// Helper function to convert File to base64 (Node.js compatible)
+async function fileToBase64(file: File): Promise<string> {
+  console.log('🔄 Converting file to base64, size:', file.size, 'bytes');
+  
+  try {
+    // Convert File to ArrayBuffer, then to Buffer, then to base64
+    const arrayBuffer = await file.arrayBuffer();
+    const buffer = Buffer.from(arrayBuffer);
+    const base64 = `data:${file.type};base64,${buffer.toString('base64')}`;
+    
+    console.log('✅ File converted to base64 successfully');
+    return base64;
+  } catch (error) {
+    console.error('❌ Error converting file to base64:', error);
+    throw new Error('Failed to convert file to base64');
+  }
 }
 
 // Helper function to extract public ID from Cloudinary URL

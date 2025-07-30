@@ -6,6 +6,26 @@ export async function POST(request: NextRequest) {
   try {
     console.log('📤 Server-side upload API called');
     
+    // Check environment variables first
+    const requiredEnvVars = [
+      'CLOUDINARY_CLOUD_NAME',
+      'CLOUDINARY_API_KEY', 
+      'CLOUDINARY_API_SECRET'
+    ];
+    
+    const missingEnvVars = requiredEnvVars.filter(envVar => !process.env[envVar]);
+    
+    if (missingEnvVars.length > 0) {
+      console.error('❌ Missing environment variables:', missingEnvVars);
+      return NextResponse.json({ 
+        error: 'Server configuration error: Missing Cloudinary environment variables',
+        details: `Missing: ${missingEnvVars.join(', ')}`,
+        missingEnvVars
+      }, { status: 500 });
+    }
+    
+    console.log('✅ Environment variables check passed');
+    
     const session = await auth();
     
     if (!session?.user) {
@@ -65,8 +85,39 @@ export async function POST(request: NextRequest) {
 
   } catch (error) {
     console.error('❌ Error uploading image:', error);
+    
+    // Provide more detailed error information
+    let errorMessage = 'Failed to upload image';
+    let errorDetails = '';
+    
+    if (error instanceof Error) {
+      errorMessage = error.message;
+      errorDetails = error.stack || '';
+    }
+    
+    // Check if it's a Cloudinary-specific error
+    if (error && typeof error === 'object' && 'http_code' in error) {
+      const cloudinaryError = error as any;
+      console.error('🌤️ Cloudinary error details:', {
+        http_code: cloudinaryError.http_code,
+        message: cloudinaryError.message,
+        error: cloudinaryError.error
+      });
+      
+      return NextResponse.json({
+        error: 'Cloudinary upload failed',
+        message: cloudinaryError.message || errorMessage,
+        http_code: cloudinaryError.http_code,
+        details: errorDetails
+      }, { status: 500 });
+    }
+    
     return NextResponse.json(
-      { error: 'Failed to upload image' },
+      { 
+        error: errorMessage,
+        details: errorDetails,
+        timestamp: new Date().toISOString()
+      },
       { status: 500 }
     );
   }
