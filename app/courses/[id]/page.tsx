@@ -636,15 +636,7 @@ export default function CourseDetailPage() {
                     </div>
                   </div>
                   
-                  <div className="flex items-start group">
-                    <CheckCircle className="h-5 w-5 text-primary mr-3 mt-0.5 group-hover:scale-110 transition-transform" />
-                    <div>
-                      <h4 className="font-medium text-sm sm:text-base mb-1">Recorded Sessions Access</h4>
-                      <p className="text-xs sm:text-sm text-muted-foreground">
-                        Lifetime access to all recorded classes
-                      </p>
-                    </div>
-                  </div>
+                 
                   
                   <div className="flex items-start group">
                     <CheckCircle className="h-5 w-5 text-primary mr-3 mt-0.5 group-hover:scale-110 transition-transform" />
@@ -690,9 +682,7 @@ export default function CourseDetailPage() {
                    `Pay ₹${course?.price?.toLocaleString()} & Enroll`}
                 </Button>
                 
-                <Button variant="outline" className="w-full mb-4 sm:mb-6 hover:bg-accent">
-                  Add to Wishlist
-                </Button>
+                
                 
                 <Separator className="mb-4 sm:mb-6" />
                 

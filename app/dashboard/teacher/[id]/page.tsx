@@ -326,9 +326,6 @@ export default function TeacherDashboard() {
                     Create New Course
                   </Button>
                 </Link>
-
-              
-               
               </CardContent>
                <CardContent className="space-y-3">
                 <Link href={`/dashboard/teacher/${teacherId}/meetings`} className="block">
@@ -343,6 +340,14 @@ export default function TeacherDashboard() {
                   <Button variant="outline" className="w-full justify-start hover:bg-accent transition-all">
                     <Plus className="h-4 w-4 mr-3" />
                     Premium Email Marketing
+                  </Button>
+                </Link>                              
+              </CardContent>
+              <CardContent className="space-y-3">
+                <Link href={`/dashboard/teacher/courses`} className="block">
+                  <Button variant="outline" className="w-full justify-start hover:bg-accent transition-all">
+                    <Plus className="h-4 w-4 mr-3" />
+                    Manage courses 
                   </Button>
                 </Link>                              
               </CardContent>
