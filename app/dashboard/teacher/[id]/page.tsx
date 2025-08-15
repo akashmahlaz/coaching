@@ -336,10 +336,15 @@ export default function TeacherDashboard() {
                     <Plus className="h-4 w-4 mr-3" />
                     Publish Class Link 
                   </Button>
-                </Link>
-                
-              
-               
+                </Link>                              
+              </CardContent>
+               <CardContent className="space-y-3">
+                <Link href={`/dashboard/teacher/${teacherId}/marketing`} className="block">
+                  <Button variant="outline" className="w-full justify-start hover:bg-accent transition-all">
+                    <Plus className="h-4 w-4 mr-3" />
+                    Premium Email Marketing
+                  </Button>
+                </Link>                              
               </CardContent>
             </Card>
 
