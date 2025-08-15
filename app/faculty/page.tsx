@@ -302,11 +302,7 @@ export default function FacultyPage() {
 
                 {/* Action Buttons */}
                 <div className="flex gap-2 pt-2">
-                  <Button asChild className="flex-1" size="sm">
-                    <Link href={`/faculty/${member.id}`}>
-                      View Profile
-                    </Link>
-                  </Button>
+                 
                   {member.socialLinks.linkedin && (
                     <Button variant="outline" size="sm" asChild>
                       <Link href={member.socialLinks.linkedin} target="_blank">
