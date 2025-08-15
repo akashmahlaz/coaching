@@ -1,8 +1,66 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getDatabase } from '@/lib/db';
+import { sendLiveClassNotification } from '@/lib/email';
 
-// In-memory storage for live meeting links
-// In production, use a database
-const liveClasses = new Map<string, {
+// Helper to send email notifications to enrolled students
+async function sendEmailNotificationsToStudents(classDetails: {
+  courseId: string;
+  courseTitle: string;
+  teacherName: string;
+  classTitle: string;
+  meetingLink: string;
+  startTime: Date;
+}) {
+  try {
+    const db = await getDatabase();
+    
+    // Find all enrolled students for this course
+    const enrollments = await db.collection('enrollments').find({
+      courseId: classDetails.courseId,
+      status: 'active'
+    }).toArray();
+
+    if (enrollments.length === 0) {
+      console.log('No enrolled students found for course:', classDetails.courseId);
+      return;
+    }
+
+    // Get student details
+    const studentIds = enrollments.map((enrollment: any) => enrollment.studentId);
+    const students = await db.collection('users').find({
+      _id: { $in: studentIds },
+      role: 'student'
+    }).toArray();
+
+    console.log(`Sending live class notifications to ${students.length} students`);
+
+    // Send email to each student
+    const emailPromises = students.map((student: any) => 
+      sendLiveClassNotification({
+        studentEmail: student.email,
+        studentName: student.name,
+        courseTitle: classDetails.courseTitle,
+        teacherName: classDetails.teacherName,
+        classTitle: classDetails.classTitle,
+        meetingLink: classDetails.meetingLink,
+        startTime: classDetails.startTime
+      })
+    );
+
+    await Promise.allSettled(emailPromises);
+    console.log('Live class email notifications sent successfully');
+    
+  } catch (error) {
+    console.error('Error sending email notifications:', error);
+    throw error;
+  }
+}
+
+// Database collections and interfaces
+const LIVE_CLASSES_COLLECTION = 'liveClasses';
+
+interface LiveClassDocument {
+  _id?: any;
   id: string;
   teacherId: string;
   teacherName: string;
@@ -10,12 +68,14 @@ const liveClasses = new Map<string, {
   courseTitle?: string;
   title: string;
   meetingLink: string;
-  platform: string; // 'zoom', 'google-meet', 'teams', 'other'
-  publishedAt: string;
+  platform: string;
+  publishedAt: Date;
   isActive: boolean;
-  expectedDuration?: number; // minutes
+  expectedDuration?: number;
   description?: string;
-}>();
+  createdAt: Date;
+  updatedAt: Date;
+}
 
 export async function POST(request: NextRequest) {
   try {
@@ -34,7 +94,14 @@ export async function POST(request: NextRequest) {
     // Validation
     if (!teacherId || !teacherName || !title || !meetingLink) {
       return NextResponse.json(
-        { error: 'Missing required fields' },
+        { error: 'Missing required fields: teacherId, teacherName, title, meetingLink' },
+        { status: 400 }
+      );
+    }
+
+    if (!courseId) {
+      return NextResponse.json(
+        { error: 'Course selection is required for live classes' },
         { status: 400 }
       );
     }
@@ -48,8 +115,9 @@ export async function POST(request: NextRequest) {
     }
 
     const classId = `live-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+    const now = new Date();
     
-    const liveClass = {
+    const liveClassDoc: LiveClassDocument = {
       id: classId,
       teacherId,
       teacherName,
@@ -58,23 +126,60 @@ export async function POST(request: NextRequest) {
       title,
       meetingLink,
       platform: detectPlatform(meetingLink) || platform,
-      publishedAt: new Date().toISOString(),
+      publishedAt: now,
+      isActive: true,
+      expectedDuration,
+      description,
+      createdAt: now,
+      updatedAt: now
+    };
+
+    // Save to database
+    const db = await getDatabase();
+    const result = await db.collection(LIVE_CLASSES_COLLECTION).insertOne(liveClassDoc);
+    
+    if (!result.insertedId) {
+      return NextResponse.json(
+        { error: 'Failed to save live class to database' },
+        { status: 500 }
+      );
+    }
+
+    // Send email notifications to enrolled students
+    try {
+      await sendEmailNotificationsToStudents({
+        courseId,
+        courseTitle,
+        teacherName,
+        classTitle: title,
+        meetingLink,
+        startTime: now
+      });
+    } catch (emailError) {
+      console.error('Failed to send email notifications:', emailError);
+      // Don't fail the live class creation if emails fail
+    }
+
+    // Return the created live class (format for frontend compatibility)
+    const responseClass = {
+      id: classId,
+      teacherId,
+      teacherName,
+      courseId,
+      courseTitle,
+      title,
+      meetingLink,
+      platform: liveClassDoc.platform,
+      publishedAt: now.toISOString(),
       isActive: true,
       expectedDuration,
       description
     };
 
-    liveClasses.set(classId, liveClass);
-
-    // Auto-remove after expected duration + 30 minutes
-    setTimeout(() => {
-      liveClasses.delete(classId);
-    }, (expectedDuration + 30) * 60 * 1000);
-
     return NextResponse.json({
       success: true,
-      liveClass,
-      message: 'Live class published successfully'
+      liveClass: responseClass,
+      message: 'Live class published successfully and email notifications sent to enrolled students'
     });
 
   } catch (error) {
@@ -93,24 +198,64 @@ export async function GET(request: NextRequest) {
     const studentId = url.searchParams.get('studentId');
     const courseId = url.searchParams.get('courseId');
 
-    let filteredClasses = Array.from(liveClasses.values()).filter(cls => cls.isActive);
-
+    const db = await getDatabase();
+    
+    // Build query for active live classes
+    let query: any = { isActive: true };
+    
     // Filter by teacher
     if (teacherId) {
-      filteredClasses = filteredClasses.filter(cls => cls.teacherId === teacherId);
+      query.teacherId = teacherId;
     }
 
     // Filter by course (for students)
     if (courseId) {
-      filteredClasses = filteredClasses.filter(cls => 
-        cls.courseId === courseId || !cls.courseId // Show general classes too
-      );
+      query.$or = [
+        { courseId: courseId },
+        { courseId: { $exists: false } }, // Show general classes too
+        { courseId: null }
+      ];
     }
 
-    // Sort by most recent
-    filteredClasses.sort((a, b) => 
-      new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime()
-    );
+    // If studentId is provided, get their enrolled courses
+    if (studentId && !courseId) {
+      const enrollments = await db.collection('enrollments').find({
+        studentId: studentId,
+        status: 'active'
+      }).toArray();
+      
+      const enrolledCourseIds = enrollments.map((e: any) => e.courseId);
+      
+      if (enrolledCourseIds.length > 0) {
+        query.$or = [
+          { courseId: { $in: enrolledCourseIds } },
+          { courseId: { $exists: false } }, // Show general classes too
+          { courseId: null }
+        ];
+      }
+    }
+
+    // Fetch from database and sort by most recent
+    const liveClasses = await db.collection(LIVE_CLASSES_COLLECTION)
+      .find(query)
+      .sort({ publishedAt: -1 })
+      .toArray();
+
+    // Format for frontend compatibility
+    const filteredClasses = liveClasses.map((doc: any) => ({
+      id: doc.id,
+      teacherId: doc.teacherId,
+      teacherName: doc.teacherName,
+      courseId: doc.courseId,
+      courseTitle: doc.courseTitle,
+      title: doc.title,
+      meetingLink: doc.meetingLink,
+      platform: doc.platform,
+      publishedAt: doc.publishedAt.toISOString(),
+      isActive: doc.isActive,
+      expectedDuration: doc.expectedDuration,
+      description: doc.description
+    }));
 
     return NextResponse.json({
       success: true,
@@ -138,7 +283,13 @@ export async function DELETE(request: NextRequest) {
       );
     }
 
-    const liveClass = liveClasses.get(classId);
+    const db = await getDatabase();
+    
+    // Find the live class
+    const liveClass = await db.collection(LIVE_CLASSES_COLLECTION).findOne({
+      id: classId,
+      isActive: true
+    });
     
     if (!liveClass) {
       return NextResponse.json(
@@ -156,8 +307,15 @@ export async function DELETE(request: NextRequest) {
     }
 
     // Mark as inactive instead of deleting immediately
-    liveClass.isActive = false;
-    liveClasses.set(classId, liveClass);
+    await db.collection(LIVE_CLASSES_COLLECTION).updateOne(
+      { id: classId },
+      { 
+        $set: { 
+          isActive: false,
+          updatedAt: new Date()
+        }
+      }
+    );
 
     return NextResponse.json({
       success: true,

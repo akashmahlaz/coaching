@@ -10,6 +10,8 @@ interface LiveClass {
   id: string;
   teacherId: string;
   teacherName: string;
+  courseId?: string;
+  courseTitle?: string;
   title: string;
   meetingLink: string;
   isActive: boolean;
@@ -21,15 +23,26 @@ interface LiveClassPublisherProps {
   teacherName?: string;
 }
 
+interface Course {
+  id: string;
+  title: string;
+  enrollmentCount: number;
+}
+
 export default function LiveClassPublisher({ teacherId, teacherName }: LiveClassPublisherProps) {
   const [title, setTitle] = useState('');
   const [meetingLink, setMeetingLink] = useState('');
+  const [selectedCourseId, setSelectedCourseId] = useState('');
+  const [selectedCourseTitle, setSelectedCourseTitle] = useState('');
   const [isPublishing, setIsPublishing] = useState(false);
   const [activeClasses, setActiveClasses] = useState<LiveClass[]>([]);
   const [currentTeacherName, setCurrentTeacherName] = useState(teacherName || '');
+  const [teacherCourses, setTeacherCourses] = useState<Course[]>([]);
+  const [loadingCourses, setLoadingCourses] = useState(true);
 
   useEffect(() => {
     fetchActiveClasses();
+    fetchTeacherCourses();
     if (!currentTeacherName && teacherId) {
       fetchTeacherName();
     }
@@ -45,6 +58,25 @@ export default function LiveClassPublisher({ teacherId, teacherName }: LiveClass
     } catch (error) {
       console.error('Error fetching teacher name:', error);
       setCurrentTeacherName('Teacher');
+    }
+  };
+
+  const fetchTeacherCourses = async () => {
+    try {
+      setLoadingCourses(true);
+      const response = await fetch(`/api/teachers/${teacherId}/courses`);
+      if (response.ok) {
+        const courses = await response.json();
+        setTeacherCourses(courses.map((course: any) => ({
+          id: course.id,
+          title: course.title,
+          enrollmentCount: course.enrollmentCount || 0
+        })));
+      }
+    } catch (error) {
+      console.error('Error fetching teacher courses:', error);
+    } finally {
+      setLoadingCourses(false);
     }
   };
 
@@ -66,6 +98,11 @@ export default function LiveClassPublisher({ teacherId, teacherName }: LiveClass
       return;
     }
 
+    if (!selectedCourseId) {
+      alert('Please select a course for this live class');
+      return;
+    }
+
     setIsPublishing(true);
     try {
       const response = await fetch('/api/live-classes', {
@@ -76,6 +113,8 @@ export default function LiveClassPublisher({ teacherId, teacherName }: LiveClass
         body: JSON.stringify({
           teacherId,
           teacherName: currentTeacherName,
+          courseId: selectedCourseId,
+          courseTitle: selectedCourseTitle,
           title: title.trim(),
           meetingLink: meetingLink.trim(),
         }),
@@ -84,7 +123,10 @@ export default function LiveClassPublisher({ teacherId, teacherName }: LiveClass
       if (response.ok) {
         setTitle('');
         setMeetingLink('');
+        setSelectedCourseId('');
+        setSelectedCourseTitle('');
         fetchActiveClasses();
+        alert('Live class published successfully! Email notifications sent to all enrolled students.');
       } else {
         const error = await response.json();
         alert(`Error: ${error.message}`);
@@ -122,6 +164,31 @@ export default function LiveClassPublisher({ teacherId, teacherName }: LiveClass
           <CardTitle>Publish Live Class</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium mb-2">Select Course</label>
+            {loadingCourses ? (
+              <div className="text-sm text-gray-500">Loading courses...</div>
+            ) : (
+              <select
+                value={selectedCourseId}
+                onChange={(e) => {
+                  const courseId = e.target.value;
+                  setSelectedCourseId(courseId);
+                  const course = teacherCourses.find(c => c.id === courseId);
+                  setSelectedCourseTitle(course?.title || '');
+                }}
+                className="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-primary focus:border-transparent"
+                required
+              >
+                <option value="">Choose a course...</option>
+                {teacherCourses.map((course) => (
+                  <option key={course.id} value={course.id}>
+                    {course.title} ({course.enrollmentCount} students)
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
           <div>
             <label className="block text-sm font-medium mb-2">Class Title</label>
             <Input

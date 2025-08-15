@@ -364,6 +364,264 @@ export async function sendEnrollmentConfirmation(data: EnrollmentEmailData) {
   }
 }
 
+interface LiveClassEmailData {
+  studentName: string;
+  studentEmail: string;
+  courseTitle: string;
+  teacherName: string;
+  classTitle: string;
+  meetingLink: string;
+  startTime: Date;
+}
+
+export async function sendLiveClassNotification(data: LiveClassEmailData) {
+  const {
+    studentName,
+    studentEmail,
+    courseTitle,
+    teacherName,
+    classTitle,
+    meetingLink,
+    startTime
+  } = data;
+
+  // Check if required environment variables are set
+  if (!process.env.EMAIL_USER || !process.env.EMAIL_PASSWORD) {
+    console.error('Email configuration missing: EMAIL_USER or EMAIL_PASSWORD not set');
+    return { success: false, error: 'Email configuration missing' };
+  }
+
+  const emailHTML = `
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+      <meta charset="UTF-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <title>Live Class Starting Now!</title>
+      <style>
+        body {
+          font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+          line-height: 1.6;
+          color: #333;
+          max-width: 600px;
+          margin: 0 auto;
+          padding: 20px;
+          background-color: #f4f4f4;
+        }
+        .email-container {
+          background-color: white;
+          border-radius: 10px;
+          overflow: hidden;
+          box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .header {
+          background: linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%);
+          color: white;
+          padding: 30px 20px;
+          text-align: center;
+        }
+        .header h1 {
+          margin: 0;
+          font-size: 28px;
+          font-weight: 600;
+        }
+        .live-badge {
+          background-color: #ff4757;
+          color: white;
+          padding: 8px 16px;
+          border-radius: 20px;
+          font-size: 14px;
+          font-weight: bold;
+          display: inline-block;
+          margin-top: 10px;
+          animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+          0% { opacity: 1; }
+          50% { opacity: 0.7; }
+          100% { opacity: 1; }
+        }
+        .content {
+          padding: 40px 30px;
+        }
+        .class-details {
+          background-color: #fff5f5;
+          border-left: 4px solid #ff6b6b;
+          padding: 20px;
+          margin: 25px 0;
+          border-radius: 5px;
+        }
+        .join-button {
+          display: inline-block;
+          background: linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%);
+          color: white;
+          padding: 20px 40px;
+          text-decoration: none;
+          border-radius: 25px;
+          font-weight: 600;
+          font-size: 18px;
+          text-align: center;
+          margin: 25px 0;
+          transition: transform 0.2s;
+          box-shadow: 0 4px 15px rgba(255, 107, 107, 0.3);
+        }
+        .join-button:hover {
+          transform: translateY(-2px);
+        }
+        .urgent-notice {
+          background-color: #fff3cd;
+          border: 2px solid #ffc107;
+          border-radius: 8px;
+          padding: 20px;
+          margin: 25px 0;
+          text-align: center;
+        }
+        .detail-row {
+          display: flex;
+          justify-content: space-between;
+          margin-bottom: 10px;
+          padding: 8px 0;
+          border-bottom: 1px solid #f1f2f6;
+        }
+        .detail-row:last-child {
+          border-bottom: none;
+        }
+        .detail-label {
+          font-weight: 600;
+          color: #495057;
+        }
+        .detail-value {
+          color: #6c757d;
+        }
+        .footer {
+          background-color: #2c3e50;
+          color: white;
+          padding: 30px 20px;
+          text-align: center;
+        }
+      </style>
+    </head>
+    <body>
+      <div class="email-container">
+        <!-- Header -->
+        <div class="header">
+          <h1>🔴 Live Class Alert!</h1>
+          <div class="live-badge">● LIVE NOW</div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="content">
+          <p><strong>Dear ${studentName},</strong></p>
+          
+          <div class="urgent-notice">
+            <h3 style="margin: 0 0 10px 0; color: #856404;">⚡ Your teacher has started a live class!</h3>
+            <p style="margin: 0; color: #856404;"><strong>Don't miss this opportunity to learn directly from your instructor.</strong></p>
+          </div>
+
+          <!-- Class Details -->
+          <div class="class-details">
+            <h3 style="margin: 0 0 15px 0; color: #d63031;">📚 Live Class Details</h3>
+            <div class="detail-row">
+              <span class="detail-label">Class Title:</span>
+              <span class="detail-value"><strong>${classTitle}</strong></span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label">Course:</span>
+              <span class="detail-value">${courseTitle}</span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label">Instructor:</span>
+              <span class="detail-value">${teacherName}</span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label">Started At:</span>
+              <span class="detail-value">${startTime.toLocaleString('en-IN', {
+                timeZone: 'Asia/Kolkata',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+              })} IST</span>
+            </div>
+          </div>
+
+          <!-- Join Button -->
+          <div style="text-align: center;">
+            <a href="${meetingLink}" class="join-button" target="_blank">
+              🎥 Join Live Class Now
+            </a>
+          </div>
+
+          <div style="background-color: #e3f2fd; padding: 15px; border-radius: 8px; margin: 20px 0;">
+            <p style="margin: 0; color: #1565c0; text-align: center;">
+              <strong>💡 Pro Tip:</strong> Keep your microphone muted when joining and use the chat for questions!
+            </p>
+          </div>
+
+          <p><strong>Meeting Link:</strong> <a href="${meetingLink}" style="color: #0984e3; text-decoration: none;">${meetingLink}</a></p>
+          
+          <p>If you can't join right now, don't worry! The class recording (if available) will be shared later.</p>
+          
+          <p>Happy Learning!<br>
+          <strong>The Prudence IAS Team</strong></p>
+        </div>
+
+        <!-- Footer -->
+        <div class="footer">
+          <p><strong>Prudence IAS</strong></p>
+          <p>Your Gateway to UPSC Success</p>
+          <p style="font-size: 12px; margin-top: 20px;">
+            This email was sent to ${studentEmail} because you're enrolled in ${courseTitle}.
+          </p>
+        </div>
+      </div>
+    </body>
+    </html>
+  `;
+
+  const emailText = `
+    🔴 LIVE CLASS ALERT!
+    
+    Dear ${studentName},
+    
+    Your teacher ${teacherName} has started a live class!
+    
+    Class Details:
+    📚 Class: ${classTitle}
+    📖 Course: ${courseTitle}
+    👨‍🏫 Instructor: ${teacherName}
+    🕐 Started: ${startTime.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST
+    
+    🎥 Join Now: ${meetingLink}
+    
+    Don't miss this opportunity to learn directly from your instructor!
+    
+    Best regards,
+    The Prudence IAS Team
+  `;
+
+  const mailOptions = {
+    from: {
+      name: 'Prudence IAS - Live Class Alert',
+      address: process.env.EMAIL_USER || 'noreply@prudenceias.com'
+    },
+    to: studentEmail,
+    subject: `🔴 LIVE NOW: ${classTitle} | ${courseTitle}`,
+    text: emailText,
+    html: emailHTML,
+  };
+
+  try {
+    const info = await transporter.sendMail(mailOptions);
+    console.log('Live class notification sent successfully to:', studentEmail);
+    return { success: true, messageId: info.messageId };
+  } catch (error) {
+    console.error('Error sending live class notification:', error);
+    return { success: false, error: error instanceof Error ? error.message : 'Unknown error occurred' };
+  }
+}
+
 // Function to send welcome email to new users
 export async function sendWelcomeEmail(name: string, email: string) {
   const emailHTML = `
