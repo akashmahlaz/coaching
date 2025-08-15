@@ -264,12 +264,7 @@ export default function TeacherDashboard() {
               Create Course
             </Button>
           </Link>
-          <Link href={`${teacherId}/profile`}>
-            <Button variant="outline" className="hover:bg-accent transition-all">
-              <User className="h-4 w-4 mr-2" />
-              Profile
-            </Button>
-          </Link>
+         
         </div>
       </div>
 
@@ -566,7 +561,7 @@ export default function TeacherDashboard() {
           <Link href={`${teacherId}/meetings`}>
             <Button size="lg" className="rounded-full shadow-lg hover:scale-110 transition-all bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800">
               <Video className="h-5 w-5 mr-2" />
-              Start Meeting
+              Publish class link
             </Button>
           </Link>
         </div>
