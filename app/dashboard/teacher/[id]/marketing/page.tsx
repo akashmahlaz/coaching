@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
@@ -17,7 +17,7 @@ interface EmailResult {
   error?: string;
 }
 
-export default function MarketingPage({ params }: { params: { id: string } }) {
+export default function MarketingPage({ params }: { params: Promise<{ id: string }> }) {
   const [emailList, setEmailList] = useState('');
   const [subject, setSubject] = useState('');
   const [emailContent, setEmailContent] = useState('');
@@ -25,6 +25,16 @@ export default function MarketingPage({ params }: { params: { id: string } }) {
   const [sending, setSending] = useState(false);
   const [results, setResults] = useState<EmailResult[]>([]);
   const [showResults, setShowResults] = useState(false);
+  const [teacherId, setTeacherId] = useState<string>('');
+
+  // Resolve params Promise
+  useEffect(() => {
+    const resolveParams = async () => {
+      const resolvedParams = await params;
+      setTeacherId(resolvedParams.id);
+    };
+    resolveParams();
+  }, [params]);
 
   // Parse and validate emails
   const parseEmails = () => {
@@ -63,7 +73,7 @@ export default function MarketingPage({ params }: { params: { id: string } }) {
           emails: validEmails,
           subject,
           content: emailContent,
-          teacherId: params.id
+          teacherId: teacherId
         }),
       });
 
