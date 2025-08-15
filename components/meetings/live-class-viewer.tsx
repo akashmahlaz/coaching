@@ -45,19 +45,33 @@ export default function LiveClassViewer({ studentId, enrolledCourses = [] }: Liv
     try {
       if (showRefreshState) setRefreshing(true);
       
-      // Fetch classes for enrolled courses and general classes
-      const courseParams = enrolledCourses.length > 0 
-        ? enrolledCourses.map(id => `courseId=${id}`).join('&')
-        : '';
+      console.log('🔍 Fetching live classes for student:', studentId);
+      console.log('📚 Enrolled courses:', enrolledCourses);
       
-      const response = await fetch(`/api/live-classes?studentId=${studentId}&${courseParams}`);
+      // Build query parameters
+      let queryParams = `studentId=${studentId}`;
+      
+      // Add enrolled course IDs as individual courseId parameters
+      if (enrolledCourses.length > 0) {
+        const courseFilters = enrolledCourses.map(courseId => `courseId=${courseId}`).join('&');
+        queryParams += `&${courseFilters}`;
+      }
+      
+      console.log('🌐 API Query:', `/api/live-classes?${queryParams}`);
+      
+      const response = await fetch(`/api/live-classes?${queryParams}`);
       
       if (response.ok) {
         const { liveClasses: classes } = await response.json();
+        console.log('📦 Received live classes:', classes);
+        console.log('🎯 Filtered classes count:', classes.length);
         setLiveClasses(classes);
+      } else {
+        console.error('❌ Failed to fetch live classes:', response.status, response.statusText);
+        toast.error('Failed to load live classes');
       }
     } catch (error) {
-      console.error('Error fetching live classes:', error);
+      console.error('💥 Error fetching live classes:', error);
       toast.error('Failed to load live classes');
     } finally {
       setLoading(false);

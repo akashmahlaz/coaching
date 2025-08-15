@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getDatabase } from '@/lib/db';
 import { sendLiveClassNotification } from '@/lib/email';
+import { ObjectId } from 'mongodb';
 
 // Helper to send email notifications to enrolled students
 async function sendEmailNotificationsToStudents(classDetails: {
@@ -14,25 +15,89 @@ async function sendEmailNotificationsToStudents(classDetails: {
   try {
     const db = await getDatabase();
     
+    console.log('🔍 Looking for enrollments for course:', classDetails.courseId);
+    
     // Find all enrolled students for this course
     const enrollments = await db.collection('enrollments').find({
       courseId: classDetails.courseId,
       status: 'active'
     }).toArray();
 
+    console.log('📊 Found enrollments:', enrollments.length);
+    console.log('📋 Enrollments details:', enrollments.map(e => ({ 
+      studentId: e.studentId, 
+      courseId: e.courseId, 
+      status: e.status 
+    })));
+
     if (enrollments.length === 0) {
-      console.log('No enrolled students found for course:', classDetails.courseId);
+      console.log('❌ No enrolled students found for course:', classDetails.courseId);
       return;
     }
 
-    // Get student details
+    // Get student details - handle both string and ObjectId formats
     const studentIds = enrollments.map((enrollment: any) => enrollment.studentId);
+
+    console.log('🔍 Looking for students with IDs:', studentIds);
+
+    // Try both string and ObjectId formats
     const students = await db.collection('users').find({
-      _id: { $in: studentIds },
-      role: 'student'
+      $and: [
+        {
+          $or: [
+            { _id: { $in: studentIds } }, // Try as strings first
+            { _id: { $in: studentIds.map((id: any) => {
+              try {
+                return typeof id === 'string' ? new ObjectId(id) : id;
+              } catch {
+                return id;
+              }
+            }) } } // Try as ObjectIds
+          ]
+        },
+        {
+          $or: [
+            { role: 'student' },
+            { role: 'STUDENT' }
+          ]
+        }
+      ]
     }).toArray();
 
-    console.log(`Sending live class notifications to ${students.length} students`);
+    // Debug: Let's check if users exist without role filter
+    const allMatchingUsers = await db.collection('users').find({
+      $or: [
+        { _id: { $in: studentIds } },
+        { _id: { $in: studentIds.map((id: any) => {
+          try {
+            return typeof id === 'string' ? new ObjectId(id) : id;
+          } catch {
+            return id;
+          }
+        }) } }
+      ]
+    }).toArray();
+
+    console.log('🔍 All matching users (no role filter):', allMatchingUsers.map(u => ({ 
+      id: u._id, 
+      type: typeof u._id, 
+      role: u.role, 
+      email: u.email 
+    })));
+
+    console.log('👥 Found students:', students.length);
+    console.log('📧 Students to notify:', students.map(s => ({ 
+      id: s._id, 
+      name: s.name, 
+      email: s.email 
+    })));
+
+    if (students.length === 0) {
+      console.log('❌ No student users found for the enrolled student IDs');
+      return;
+    }
+
+    console.log(`📤 Sending live class notifications to ${students.length} students`);
 
     // Send email to each student
     const emailPromises = students.map((student: any) => 
@@ -47,11 +112,17 @@ async function sendEmailNotificationsToStudents(classDetails: {
       })
     );
 
-    await Promise.allSettled(emailPromises);
-    console.log('Live class email notifications sent successfully');
+    const results = await Promise.allSettled(emailPromises);
+    const successful = results.filter(r => r.status === 'fulfilled').length;
+    const failed = results.filter(r => r.status === 'rejected').length;
+    
+    console.log(`✅ Email notifications sent successfully to ${successful} students`);
+    if (failed > 0) {
+      console.log(`❌ Failed to send ${failed} email notifications`);
+    }
     
   } catch (error) {
-    console.error('Error sending email notifications:', error);
+    console.error('💥 Error sending email notifications:', error);
     throw error;
   }
 }
@@ -196,7 +267,14 @@ export async function GET(request: NextRequest) {
     const url = new URL(request.url);
     const teacherId = url.searchParams.get('teacherId');
     const studentId = url.searchParams.get('studentId');
-    const courseId = url.searchParams.get('courseId');
+    
+    // Get all courseId parameters (there might be multiple)
+    const courseIds = url.searchParams.getAll('courseId').filter(id => id && id.trim());
+
+    console.log('🔍 GET /api/live-classes');
+    console.log('👨‍🏫 Teacher ID:', teacherId);
+    console.log('👨‍🎓 Student ID:', studentId);
+    console.log('📚 Course IDs:', courseIds);
 
     const db = await getDatabase();
     
@@ -206,25 +284,30 @@ export async function GET(request: NextRequest) {
     // Filter by teacher
     if (teacherId) {
       query.teacherId = teacherId;
+      console.log('🎯 Filtering by teacher:', teacherId);
     }
 
-    // Filter by course (for students)
-    if (courseId) {
+    // Filter by specific courses (when courseIds are provided)
+    if (courseIds.length > 0) {
       query.$or = [
-        { courseId: courseId },
+        { courseId: { $in: courseIds } },
         { courseId: { $exists: false } }, // Show general classes too
         { courseId: null }
       ];
+      console.log('🎯 Filtering by courses:', courseIds);
     }
 
-    // If studentId is provided, get their enrolled courses
-    if (studentId && !courseId) {
+    // If studentId is provided but no specific courseIds, get their enrolled courses
+    if (studentId && courseIds.length === 0) {
+      console.log('🔍 Looking up enrolled courses for student:', studentId);
+      
       const enrollments = await db.collection('enrollments').find({
         studentId: studentId,
         status: 'active'
       }).toArray();
       
       const enrolledCourseIds = enrollments.map((e: any) => e.courseId);
+      console.log('📚 Student enrolled courses:', enrolledCourseIds);
       
       if (enrolledCourseIds.length > 0) {
         query.$or = [
@@ -232,14 +315,28 @@ export async function GET(request: NextRequest) {
           { courseId: { $exists: false } }, // Show general classes too
           { courseId: null }
         ];
+        console.log('🎯 Filtering by enrolled courses:', enrolledCourseIds);
+      } else {
+        console.log('❌ Student has no enrolled courses - returning empty result');
+        // Student has no enrollments, return empty array instead of all classes
+        return NextResponse.json({
+          success: true,
+          liveClasses: [],
+          count: 0,
+          message: 'No live classes available. Please enroll in courses to see live classes.'
+        });
       }
     }
+
+    console.log('🔍 Final MongoDB query:', JSON.stringify(query, null, 2));
 
     // Fetch from database and sort by most recent
     const liveClasses = await db.collection(LIVE_CLASSES_COLLECTION)
       .find(query)
       .sort({ publishedAt: -1 })
       .toArray();
+
+    console.log('📦 Found live classes:', liveClasses.length);
 
     // Format for frontend compatibility
     const filteredClasses = liveClasses.map((doc: any) => ({
@@ -256,6 +353,8 @@ export async function GET(request: NextRequest) {
       expectedDuration: doc.expectedDuration,
       description: doc.description
     }));
+
+    console.log('✅ Returning filtered classes:', filteredClasses.length);
 
     return NextResponse.json({
       success: true,

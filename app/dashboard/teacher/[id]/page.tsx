@@ -98,7 +98,7 @@ export default function TeacherDashboard() {
   useEffect(() => {
     if (status === "loading") return;
     if (!session || session.user?.role !== "COACH" || session.user?.id !== teacherId) {
-      redirect("/auth/signin");
+      redirect("/signin");
     }
   }, [session, status, teacherId]);
 
