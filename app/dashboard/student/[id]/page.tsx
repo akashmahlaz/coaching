@@ -39,6 +39,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import Link from "next/link";
 import Image from "next/image";
 import { toast } from "sonner";
+import LiveClassViewer from "@/components/meetings/live-class-viewer";
 
 interface Course {
   id: string;
@@ -595,6 +596,12 @@ export default function StudentDashboard() {
 
         {/* Meetings Tab */}
         <TabsContent value="meetings" className="space-y-4 sm:space-y-6">
+          {/* Live Classes Section */}
+          <LiveClassViewer 
+            studentId={studentId} 
+            enrolledCourses={enrolledCourses.map(course => course.id)}
+          />
+          
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-0">
             <h2 className="text-xl sm:text-2xl font-bold text-foreground">Course Meetings</h2>
             <div className="flex items-center gap-2 w-full sm:w-auto">

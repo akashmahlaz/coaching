@@ -1,9 +1,7 @@
 import NextAuth from "next-auth";
-import GoogleProvider from "next-auth/providers/google";
 import { MongoDBAdapter } from "@auth/mongodb-adapter";
 import clientPromise from "@/lib/db";
 import Google from "next-auth/providers/google";
-Google
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
   adapter: MongoDBAdapter(clientPromise),
@@ -11,6 +9,11 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
   // Use JWT instead of sessions
   session: {
     strategy: "jwt",
+  },
+
+  pages: {
+    signIn: "/api/auth/signin",
+    error: "/auth/error",
   },
 
   providers: [

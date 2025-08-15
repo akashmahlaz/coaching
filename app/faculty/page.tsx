@@ -114,8 +114,16 @@ export default function FacultyPage() {
   const getSpecializations = () => {
     const specs = new Set<string>();
     faculty.forEach(member => {
-      member.specialization.forEach(spec => specs.add(spec));
-      member.subjects.forEach(subject => specs.add(subject));
+      member.specialization.forEach(spec => {
+        if (spec && spec.trim() !== '') {
+          specs.add(spec);
+        }
+      });
+      member.subjects.forEach(subject => {
+        if (subject && subject.trim() !== '') {
+          specs.add(subject);
+        }
+      });
     });
     return Array.from(specs);
   };
