@@ -15,8 +15,7 @@ export default function Footer() {
               <span className="text-2xl font-bold text-primary">Prudence IAS</span>
             </div>
             <p className="text-muted-foreground text-sm leading-relaxed">
-              Empowering learners worldwide by connecting them with expert coaches across various disciplines. 
-              Your journey to excellence starts here.
+             Prudence IAS is a leading Online Portal for your UPSC IAS exam preparation, under overall guidance of Anurag Kashyap Sir.
             </p>
             <div className="flex space-x-4">
               <Link href="https://www.facebook.com/PRUDENCEIAS/"  >
