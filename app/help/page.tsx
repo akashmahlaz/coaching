@@ -387,15 +387,7 @@ export default function HelpCenter() {
                 </Card>
               </Link>
               
-              <Link href="/pricing" className="group">
-                <Card className="border-0 shadow-lg hover:shadow-xl transition-all group-hover:-translate-y-1">
-                  <CardContent className="p-6 text-center">
-                    <Star className="h-8 w-8 text-primary mx-auto mb-3" />
-                    <h3 className="font-semibold text-foreground mb-2">Pricing Plans</h3>
-                    <p className="text-sm text-muted-foreground">Compare our pricing options</p>
-                  </CardContent>
-                </Card>
-              </Link>
+             
               
               <Link href="/contact" className="group">
                 <Card className="border-0 shadow-lg hover:shadow-xl transition-all group-hover:-translate-y-1">

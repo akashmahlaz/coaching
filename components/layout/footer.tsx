@@ -44,9 +44,7 @@ export default function Footer() {
               <Link href="/about" className="text-muted-foreground hover:text-foreground text-sm transition-colors">
                 About Us
               </Link>
-              <Link href="/pricing" className="text-muted-foreground hover:text-foreground text-sm transition-colors">
-                Pricing
-              </Link>
+             
             </nav>
           </div>
 
@@ -107,7 +105,7 @@ export default function Footer() {
         {/* Bottom Bar */}
         <div className="border-t mt-8 pt-6 flex flex-col md:flex-row justify-between items-center">
           <p className="text-muted-foreground text-sm">
-            © 2025 CoachConnect. All rights reserved.
+            © 2025 Prudencs IAS. All rights reserved.
           </p>
           <div className="flex space-x-6 mt-4 md:mt-0">
             <Link href="/privacy" className="text-muted-foreground hover:text-foreground text-sm transition-colors">
