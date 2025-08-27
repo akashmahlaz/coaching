@@ -50,26 +50,13 @@ export default function AboutUs() {
 
   const team = [
     {
-      name: "Dr. Rajesh Kumar",
+      name: "Sir Anurag Kashyap",
       position: "Founder & Director",
       experience: "25+ Years in Civil Services",
       image: "/team/director.jpg",
-      achievements: ["Former IAS Officer", "Author of 15+ Books", "Mentored 1000+ Students"]
+      achievements: ["Former Navy Officer", "Author of 15+ Books", "Mentored 1000+ Students"]
     },
-    {
-      name: "Prof. Priya Sharma",
-      position: "Head of Academics",
-      experience: "20+ Years Teaching Experience",
-      image: "/team/academics.jpg",
-      achievements: ["PhD in Political Science", "Former University Professor", "Curriculum Designer"]
-    },
-    {
-      name: "Mr. Amit Singh",
-      position: "Head of Technology",
-      experience: "15+ Years in EdTech",
-      image: "/team/tech.jpg",
-      achievements: ["IIT Graduate", "Ex-Google Engineer", "EdTech Innovator"]
-    }
+    
   ];
 
   return (
